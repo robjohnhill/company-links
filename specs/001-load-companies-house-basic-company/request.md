@@ -38,3 +38,19 @@ What I want:
 Tests use a small synthetic CSV and zip with the real header layout and a local
 fixture HTTP server for the download page. Follow the app contract and data
 protection rules in CLAUDE.md.
+
+## Clarification from @robjohnhill (owner, via Claude under R17) 2026-12-23 21:12 UTC
+
+Answers to the Gate 1 questions and blocking findings:
+
+1. Older snapshot: refuse it with a clear error and a non-zero exit, leaving `companies` and `load_runs` unchanged.
+2. Name key suffixes: standardise to the English short form, so Welsh and English forms match:
+   LIMITED, LTD, CYFYNGEDIG, CYF -> LTD; PUBLIC LIMITED COMPANY, PLC, CWMNI CYFYNGEDIG CYHOEDDUS, CCC -> PLC;
+   LIMITED LIABILITY PARTNERSHIP, LLP, PARTNERIAETH ATEBOLRWYDD CYFYNGEDIG, PAC -> LLP;
+   COMMUNITY INTEREST COMPANY, CIC -> CIC; LIMITED PARTNERSHIP, LP -> LP. Only as the final word(s) of the name.
+   "&" becomes "AND" before punctuation is removed.
+3. Postcode key: null for anything not in UK postcode format (overseas, partial, empty); the original stays in `postcode`.
+4. No database or schema: `links load companies` creates the schema automatically (as `db init` would). `links stats` on a missing or empty database prints "no snapshot loaded" and exits 0.
+5. Any failed load (corrupt zip, zip with no CSV, missing required column, malformed or truncated row, failure partway such as disk full) leaves `companies` and `load_runs` exactly as they were: the load is one transaction. Add scenarios for a corrupt zip, a zip with no CSV and a malformed row.
+6. Company numbers: a row with an empty company number is rejected and counted (the load continues; the rejected count is stored in `load_runs` and shown by `links stats`). Two rows with the same company number after normalisation fail the whole load (a sign of a bad file), leaving the tables unchanged, and the error names the number.
+7. Memory limit of 4 GB is fine. Staging runs the CLI in the release container with host networking and the scenario temp directory as its working directory (CLAUDE.md), so fixture servers on localhost work there.

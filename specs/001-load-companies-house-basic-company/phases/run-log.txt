@@ -8,3 +8,4 @@
 - 2026-12-23T20:54:02+00:00 next: GATE1
 - 2026-12-23T20:54:02+00:00 GATE1: start spec-critic (opus), cap 19.71
 - 2026-12-23T20:54:41+00:00 GATE1: spec-critic ok cost 0.30
+- 2026-12-23T20:54:41+00:00 GATE1: waiting for a human: Spec Critic verdict QUESTIONS
