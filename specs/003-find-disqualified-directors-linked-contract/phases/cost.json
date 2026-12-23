@@ -39,7 +39,27 @@
       "run": "planner:P3",
       "usd": 0.5054,
       "at": "2026-12-23T23:48:02Z"
+    },
+    {
+      "run": "developer:P4P5 T3",
+      "usd": 0.2483,
+      "at": "2026-12-23T23:49:09Z"
+    },
+    {
+      "run": "developer:P4P5 T1",
+      "usd": 0.3967,
+      "at": "2026-12-23T23:49:48Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T15",
+      "usd": 0.5764,
+      "at": "2026-12-23T23:51:28Z"
+    },
+    {
+      "run": "developer:P4P5 T2",
+      "usd": 1.0358,
+      "at": "2026-12-23T23:51:29Z"
     }
   ],
-  "total_usd": 4.9356
+  "total_usd": 7.1928
 }

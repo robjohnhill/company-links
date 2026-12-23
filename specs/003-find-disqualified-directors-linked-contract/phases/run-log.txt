@@ -28,3 +28,12 @@
 - 2026-12-23T23:46:30+00:00 P3: start planner, cap 20.00
 - 2026-12-23T23:48:02+00:00 P3: planner ok cost 0.51
 - 2026-12-23T23:48:02+00:00 P3 Task plan: PASS
+- 2026-12-23T23:48:02+00:00 next: P4P5
+- 2026-12-23T23:48:02+00:00 P4P5 T1: start developer, cap 4.87
+- 2026-12-23T23:48:02+00:00 P4P5 T2: start developer (opus), cap 4.87
+- 2026-12-23T23:48:02+00:00 P4P5 T3: start developer, cap 4.87
+- 2026-12-23T23:48:02+00:00 P4P5 T15: start test-engineer, cap 4.87
+- 2026-12-23T23:49:09+00:00 P4P5 T3: developer ok cost 0.25
+- 2026-12-23T23:49:48+00:00 P4P5 T1: developer ok cost 0.40
+- 2026-12-23T23:51:28+00:00 P4P5 T15: test-engineer ok cost 0.58
+- 2026-12-23T23:51:29+00:00 P4P5 T2: developer ok cost 1.04

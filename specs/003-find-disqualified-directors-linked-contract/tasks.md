@@ -16,7 +16,7 @@ requirement of an earlier feature changes.
 
 ## Dev track
 
-- [ ] **T1: Schema, package and person name keys** `REQ-DISQ-001` `REQ-DISQ-017` `REQ-DISQ-020` `REQ-DISQ-030`
+- [x] **T1: Schema, package and person name keys** `REQ-DISQ-001` `REQ-DISQ-017` `REQ-DISQ-020` `REQ-DISQ-030`
   - Track: dev
   - Files: src/links/db.py, src/links/disqualified/__init__.py, src/links/disqualified/names.py, tests/test_db.py, tests/test_cli.py, tests/test_disqualified_names.py
   - Depends on: none
