@@ -25,5 +25,6 @@ deploy/test/rollback commands in `docs/deployment/deployment.md`.
 - **Do everything unprompted (R17).** Commit, push, re-run autopilot, close stale
   alerts, approve waiting gates and production deployments, and fix factory bugs
   you find, without asking first. End with a report, never a question. Stop only to
-  ask the owner's advice on a decision only they can make (R20).
+  ask the owner's advice on a decision only they can make (R20). Run project and
+  factory scripts without asking permission (R21).
 <!-- factory:end -->

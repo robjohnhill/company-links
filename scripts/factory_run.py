@@ -423,8 +423,11 @@ class Driver:
         with ThreadPoolExecutor(max_workers=max(len(todo), 1)) as ex:
             results = list(ex.map(run, todo))          # preserves task order
         for t, wt, br, res in results:
-            if spec_gap(res.text):
-                raise Stop(EXIT_STOP, "P4P5", f"{t['id']} reported a SPEC GAP", res.text[-2000:])
+            gap = spec_gap(res.text)
+            if gap:
+                (self.d / "phases" / f"spec-gap-{t['id']}.md").write_text(res.text.strip() + "\n")
+                raise Stop(EXIT_STOP, "P4P5", f"{t['id']} reported a SPEC GAP: {gap[:200]}",
+                           f"Full report: {self.rel}/phases/spec-gap-{t['id']}.md\n\n" + res.text[-2000:])
             self.commit(f"feat({self.d.name}): {t['id']} {t['title']}", cwd=wt, everything=True)
             r = subprocess.run(["git", "-C", str(self.root), "merge", "--no-ff", "-q", br, "-m",
                                 f"merge {t['id']}"], capture_output=True, text=True)
