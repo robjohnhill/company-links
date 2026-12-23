@@ -77,7 +77,7 @@ Step files must not define the same or overlapping patterns (behave rejects
 ambiguous steps). T10 owns every shared step; T11 to T13 define only their own.
 Follow design 4.5.
 
-- [ ] **T10: Shared steps and helpers, schema and database location** `REQ-CH-001` `REQ-CH-002` `REQ-CH-003`
+- [x] **T10: Shared steps and helpers, schema and database location** `REQ-CH-001` `REQ-CH-002` `REQ-CH-003`
   - Track: test
   - Files: specs/steps/support.py, specs/steps/common_steps.py
   - Depends on: none
