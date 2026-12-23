@@ -241,7 +241,8 @@ class Driver:
         with self._lock:
             self.runs += 1
             cost_ledger.record_feature(self.d, res.cost, f"{name}:{phase}")
-        self.log(f"{phase}: {name} {'ok' if res.ok else 'FAILED'} cost {res.cost:.2f}")
+        self.log(f"{phase}: {name} {'ok' if res.ok else 'FAILED'} cost {res.cost:.2f}"
+                 + ("" if res.ok else f": {(res.error or 'no output').strip().splitlines()[0][:300]}"))
         if not res.ok:
             raise Stop(EXIT_STOP, phase, f"agent {name} failed", res.error)
         return res
