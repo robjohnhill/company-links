@@ -86,7 +86,7 @@ used by more than one of T11 to T13. Reuse the steps already in `specs/steps/`
   - Done when: `contracts_support.py` provides a threaded local service (pages, scripted failures, delays, request log) and release builders; the common steps cover `I load contracts from ... to ...`, `a fixture search service with the fixture awards` and `... with no releases`, `a database with the fixture awards loaded` (also `with only ...`) and the `contains no ... from any release` checks; scenarios tagged @REQ-CON-001 and the "Load output carries counts only" scenario are runnable
   - Note: the fixture awards hold distinctive values and suppliers that T13's snapshots can link by each method, plus one unmatched
 
-- [ ] **T11: Request, retry, failed load and date steps** `REQ-CON-002` `REQ-CON-003` `REQ-CON-004` `REQ-CON-005` `REQ-CON-006` `REQ-CON-007` `REQ-CON-008` `REQ-CON-009` `REQ-CON-027` `REQ-CON-028`
+- [x] **T11: Request, retry, failed load and date steps** `REQ-CON-002` `REQ-CON-003` `REQ-CON-004` `REQ-CON-005` `REQ-CON-006` `REQ-CON-007` `REQ-CON-008` `REQ-CON-009` `REQ-CON-027` `REQ-CON-028`
   - Track: test
   - Files: specs/steps/contracts_request_steps.py
   - Depends on: T10
