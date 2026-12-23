@@ -35,7 +35,7 @@ requirement of an earlier feature changes.
   - Depends on: none
   - Done when: the script behaves as in design section 8 (order of the four commands, default `reports`, stop at the first failure, usage line and exit 2, `LINKS_DB` and `LINKS_DATA` honoured); unit tests stub the `links` package; the `docs/scripts.md` row is added; lint clean
 
-- [ ] **T4: Reduce and parse API responses** `REQ-DISQ-013` `REQ-DISQ-017` `REQ-DISQ-023` `REQ-DISQ-024` `REQ-DISQ-025` `REQ-DISQ-050` `REQ-DISQ-051` `REQ-DISQ-052` `REQ-DISQ-055` `REQ-DISQ-056` `REQ-NFR-005`
+- [x] **T4: Reduce and parse API responses** `REQ-DISQ-013` `REQ-DISQ-017` `REQ-DISQ-023` `REQ-DISQ-024` `REQ-DISQ-025` `REQ-DISQ-050` `REQ-DISQ-051` `REQ-DISQ-052` `REQ-DISQ-055` `REQ-DISQ-056` `REQ-NFR-005`
   - Track: dev
   - Files: src/links/disqualified/parse.py, tests/test_disqualified_parse.py
   - Depends on: T1
