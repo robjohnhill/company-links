@@ -95,7 +95,7 @@ Follow design 4.5.
   - Depends on: T10
   - Done when: the `a snapshot with a company ...` and `its ...` / stored-value steps are defined and match empty quoted values (`""`, which the default `{name}` pattern does not); scenarios with these tags are runnable
 
-- [ ] **T13: Load behaviour, failure and stats steps** `REQ-CH-009` `REQ-CH-013` `REQ-CH-014` `REQ-CH-015` `REQ-CH-016` `REQ-CH-017` `REQ-CH-021` `REQ-CH-022` `REQ-CH-024` `REQ-CH-025` `REQ-CH-026` `REQ-CH-027` `REQ-CH-028` `REQ-CH-029` `REQ-NFR-001` `REQ-NFR-002`
+- [x] **T13: Load behaviour, failure and stats steps** `REQ-CH-009` `REQ-CH-013` `REQ-CH-014` `REQ-CH-015` `REQ-CH-016` `REQ-CH-017` `REQ-CH-021` `REQ-CH-022` `REQ-CH-024` `REQ-CH-025` `REQ-CH-026` `REQ-CH-027` `REQ-CH-028` `REQ-CH-029` `REQ-NFR-001` `REQ-NFR-002`
   - Track: test
   - Files: specs/steps/load_steps.py
   - Depends on: T10
