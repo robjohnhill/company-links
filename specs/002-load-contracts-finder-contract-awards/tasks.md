@@ -79,7 +79,7 @@ ambiguous steps). T10 owns the fixture service, the fixture awards and every ste
 used by more than one of T11 to T13. Reuse the steps already in `specs/steps/`
 (`field_steps.py` owns `its <column> is ...`). Follow design 4.7.
 
-- [ ] **T10: Fixture search service, shared contract steps, schema and output scenarios** `REQ-CON-001` `REQ-CON-028`
+- [x] **T10: Fixture search service, shared contract steps, schema and output scenarios** `REQ-CON-001` `REQ-CON-028`
   - Track: test
   - Files: specs/steps/contracts_support.py, specs/steps/contracts_common_steps.py
   - Depends on: none
