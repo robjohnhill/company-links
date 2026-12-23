@@ -1,8 +1,8 @@
 # id: 003-find-disqualified-directors-linked-contract
 # title: Find disqualified directors linked to contract-winning companies: Acceptance scenarios
-# status: draft
+# status: approved
 # owner:
-# approved_by:
+# approved_by: robjohnhill
 # supersedes:
 
 # All data is synthetic. The "fixture API" is a local HTTP server that serves
