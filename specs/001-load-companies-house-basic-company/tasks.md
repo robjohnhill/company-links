@@ -108,7 +108,7 @@ Follow design 4.5.
   - Done when: the remaining steps are defined, including every "load a snapshot file that <problem>" and "line 3 <problem>" case with distinctive data values; all non-`@manual` scenarios with these tags are runnable
   - Note: the REQ-NFR scenario is `@manual` and needs no step definitions; it is run with the T2 scripts
 
-- [ ] **T15: Split record and empty line steps** `REQ-CH-030` `REQ-CH-031`
+- [x] **T15: Split record and empty line steps** `REQ-CH-030` `REQ-CH-031`
   - Track: test
   - Files: specs/steps/load_steps.py
   - Depends on: T13
