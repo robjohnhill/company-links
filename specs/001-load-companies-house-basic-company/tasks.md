@@ -58,7 +58,7 @@ against each other's code.
   - Depends on: T1
   - Done when: `first_bad_row` returns the starting line and one of the listed causes; unit tests cover every cause with LF and CRLF and rows after multi-line fields, and show no data value is returned; lint clean
 
-- [ ] **T8: Stats** `REQ-CH-021` `REQ-CH-025`
+- [x] **T8: Stats** `REQ-CH-021` `REQ-CH-025`
   - Track: dev
   - Files: src/links/stats.py, tests/test_stats.py
   - Depends on: T1
