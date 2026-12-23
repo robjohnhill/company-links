@@ -41,7 +41,7 @@ requirement of an earlier feature changes.
   - Depends on: T1
   - Done when: `OfficerRow`, `Disqualified`, the three reducers, `officer_rows`, `candidate_ids` and `disqualified_record` follow design sections 2, 4.4 and 4.5, with no I/O; unit tests cover the "parsing" cases of design 4.10 and show that no unlisted field survives a reducer; lint clean
 
-- [ ] **T5: Response cache** `REQ-DISQ-004` `REQ-DISQ-010` `REQ-DISQ-011` `REQ-DISQ-049` `REQ-DISQ-054` `REQ-NFR-004` `REQ-NFR-005`
+- [x] **T5: Response cache** `REQ-DISQ-004` `REQ-DISQ-010` `REQ-DISQ-011` `REQ-DISQ-049` `REQ-DISQ-054` `REQ-NFR-004` `REQ-NFR-005`
   - Track: dev
   - Files: src/links/disqualified/cache.py, tests/test_disqualified_cache.py
   - Depends on: T1
