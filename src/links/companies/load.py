@@ -90,13 +90,15 @@ def _stage(con: duckdb.DuckDBPyConnection, csv_path: Path, columns: list[str]) -
             f"regexp_extract(trim({source(name)}), '^[0-9]+')" for name in _SIC_COLUMNS
         ) + "], lambda code: code <> '') AS sic_codes",
     ]
+    # DuckDB's parallel scan rejects some valid files that have a quoted line break.
     con.execute(
         f"""
         CREATE TEMP TABLE staging AS
         SELECT {', '.join(select)}
         FROM read_csv(?, columns = ?, auto_detect = false, header = true,
                       delim = ',', quote = '"', escape = '"', compression = 'none',
-                      strict_mode = true, null_padding = false, ignore_errors = false)
+                      strict_mode = true, null_padding = false, ignore_errors = false,
+                      parallel = false)
         """,
         [_literal_path(csv_path), {f"c{i}": "VARCHAR" for i in range(len(columns))}],
     )

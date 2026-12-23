@@ -115,6 +115,26 @@ class LoadTest(unittest.TestCase):
                         self.query("SELECT name FROM companies ORDER BY company_number"),
                         [(f'ALPHA, "TEST"{eol}LTD',), ("Ŵ TEST LTD",)])
 
+    # REQ-CH-009 REQ-NFR-001: DuckDB's parallel scan rejects this valid file
+    def test_quoted_line_break_on_a_scan_boundary(self):
+        def size(text):
+            return len(text.replace("\n", "\r\n").encode())
+
+        boundary = 8_000_000
+        filler = [record(f"TS{i:06}", "F" * 80) for i in range(1, 100_000)]
+        count = (boundary - size(HEADER_LINE)) // size(filler[0]) - 1
+        rest = boundary - size(HEADER_LINE) - count * size(filler[0])
+        # The quoted name opens its row, so its line break lands on `boundary`.
+        name = "A" * (rest - 1)
+        body = "".join([*filler[:count], record("TS999999", name + "\nLTD"),
+                        *filler[count:count + 100]])
+        path = self.write(body, eol="\r\n")
+        self.assertEqual(path.read_bytes()[boundary:boundary + 2], b"\r\n")
+        self.assertEqual(load_companies(self.db, path), (count + 101, 0))
+        self.assertEqual(
+            self.query("SELECT name FROM companies WHERE company_number = 'TS999999'"),
+            [(name + "\r\nLTD",)])
+
     # REQ-CH-009
     def test_file_name_is_not_a_glob_pattern(self):
         self.load(record("TS000009"), "ab-2026-12-01.csv")
