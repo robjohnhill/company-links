@@ -22,7 +22,7 @@ requirement of an earlier feature changes.
   - Depends on: none
   - Done when: `init_schema` creates the five tables of design section 3 and keeps existing rows; `test_db.py` and `test_cli.py` expect the new tables; `names.py` follows design 4.5, with unit tests for the name cases of design 4.10; existing unit tests pass; lint clean
 
-- [ ] **T2: Companies House API client** `REQ-DISQ-002` `REQ-DISQ-004` `REQ-DISQ-005` `REQ-DISQ-006` `REQ-DISQ-007` `REQ-DISQ-008` `REQ-DISQ-009` `REQ-DISQ-014` `REQ-DISQ-048`
+- [x] **T2: Companies House API client** `REQ-DISQ-002` `REQ-DISQ-004` `REQ-DISQ-005` `REQ-DISQ-006` `REQ-DISQ-007` `REQ-DISQ-008` `REQ-DISQ-009` `REQ-DISQ-014` `REQ-DISQ-048`
   - Track: dev
   - Files: src/links/loaders/companies_house_api.py, tests/test_companies_house_api.py
   - Depends on: none
