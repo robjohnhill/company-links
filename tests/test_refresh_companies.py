@@ -51,13 +51,15 @@ class RefreshCompaniesTests(unittest.TestCase):
         for day in days:
             (raw / zip_name(day)).write_text("zip")
 
-    def test_downloads_loads_newest_and_shows_stats(self):
+    # REQ-CON-035: links are rebuilt after the load, before stats.
+    def test_downloads_loads_newest_links_and_shows_stats(self):
         self.add_zips(self.work / "data" / "raw", "2026-11-01", "2026-12-01", "2026-10-01")
         done, log = self.run_script()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(log, [
             "download companies|",
             f"load companies --file data/raw/{zip_name('2026-12-01')}|",
+            "link suppliers|",
             "stats|",
         ])
 
@@ -69,7 +71,7 @@ class RefreshCompaniesTests(unittest.TestCase):
 
     def test_stops_at_the_first_failure(self):
         self.add_zips(self.work / "data" / "raw", "2026-12-01")
-        for failing, ran in (("download", 1), ("load", 2)):
+        for failing, ran in (("download", 1), ("load", 2), ("link", 3)):
             (self.dir / "log").unlink(missing_ok=True)
             done, log = self.run_script(STUB_FAIL=failing)
             self.assertNotEqual(done.returncode, 0)
