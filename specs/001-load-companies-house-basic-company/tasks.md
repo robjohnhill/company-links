@@ -89,7 +89,7 @@ Follow design 4.5.
   - Depends on: T10
   - Done when: a fixture site on `127.0.0.1` serves valid, failing and truncated responses and records requests; scenarios tagged @REQ-CH-004 to 008 are runnable
 
-- [ ] **T12: Field value and matching key steps** `REQ-CH-010` `REQ-CH-011` `REQ-CH-012` `REQ-CH-018` `REQ-CH-019` `REQ-CH-020` `REQ-CH-023`
+- [x] **T12: Field value and matching key steps** `REQ-CH-010` `REQ-CH-011` `REQ-CH-012` `REQ-CH-018` `REQ-CH-019` `REQ-CH-020` `REQ-CH-023`
   - Track: test
   - Files: specs/steps/field_steps.py
   - Depends on: T10
