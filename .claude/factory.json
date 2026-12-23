@@ -1,0 +1,125 @@
+{
+  "_comment": "Project config for the software factory in hello-factory (proof of concept).",
+  "base_branch": "main",
+  "commands": {
+    "unit": "PYTHONPATH=src python3 -m unittest discover -s tests -q",
+    "lint": "for d in src tests specs/steps; do [ ! -d \"$d\" ] || python3 -m compileall -q \"$d\"; done",
+    "typecheck": "",
+    "cucumber": "if ! ls specs/*/acceptance.feature >/dev/null 2>&1; then echo 'no acceptance features yet'; exit 0; fi; PYTHONPATH=src behave specs --tags='not @manual' -f progress"
+  },
+  "acceptance": {
+    "features": "specs/*/acceptance.feature",
+    "steps_dir": "specs/steps",
+    "extra_paths": [
+      "specs/environment.py",
+      "behave.ini"
+    ]
+  },
+  "test_globs": [
+    "tests/**/*",
+    "specs/steps/**/*",
+    "specs/environment.py"
+  ],
+  "max_review_attempts": 3,
+  "paths": {
+    "_all": [
+      "specs/*/phases/**"
+    ],
+    "analyst": {
+      "allow": [
+        "specs/*/requirements.md",
+        "specs/*/acceptance.feature",
+        "specs/*/request.md"
+      ]
+    },
+    "architect": {
+      "allow": [
+        "specs/*/design.md",
+        "docs/architecture/**",
+        "docs/deployment/**"
+      ]
+    },
+    "planner": {
+      "allow": [
+        "specs/*/tasks.md"
+      ]
+    },
+    "developer": {
+      "allow": [
+        "**"
+      ],
+      "deny": [
+        "specs/**",
+        "docs/architecture/**",
+        "docs/deployment/**",
+        "{steps}/**",
+        "{extra}",
+        ".github/**",
+        ".claude/**"
+      ]
+    },
+    "test-engineer": {
+      "allow": [
+        "{steps}/**",
+        "{extra}"
+      ]
+    },
+    "code-reviewer": {
+      "allow": [
+        "specs/*/review-code.md"
+      ]
+    },
+    "test-reviewer": {
+      "allow": [
+        "specs/*/review-test.md"
+      ]
+    },
+    "deploy": {
+      "allow": [
+        ".github/workflows/**",
+        "docs/deployment/**",
+        ".factory/out/**"
+      ]
+    },
+    "test-analyst": {
+      "allow": [
+        ".factory/out/**"
+      ]
+    },
+    "release": {
+      "allow": [
+        ".factory/out/**",
+        ".factory/release/**",
+        "CHANGELOG.md"
+      ]
+    },
+    "spec-critic": {
+      "allow": [
+        "specs/*/review-spec.md"
+      ]
+    }
+  },
+  "autopilot": {
+    "_comment": "Used only when the repository variable FACTORY_AUTOPILOT is 'on' (ADR-0006). Unset keys take the defaults in scripts/factory_lib.py AUTOPILOT_DEFAULTS; risk.paths entries replace the default category of the same name.",
+    "fix_attempts": 2,
+    "merge_method": "squash",
+    "budget_usd": {
+      "per_run": 20,
+      "per_feature": 60,
+      "per_month": 500
+    },
+    "risk": {
+      "labels": [
+        "risk:high"
+      ],
+      "task_flag": "risky"
+    }
+  },
+  "ci": {
+    "setup": [
+      "- run: pip install -r requirements-dev.txt"
+    ],
+    "allowed_tools_extra": "Bash(PYTHONPATH=src python3:*),Bash(behave:*),Bash(PYTHONPATH=src behave:*),Bash(pip install:*)",
+    "claude_credential": "subscription"
+  }
+}

@@ -1,0 +1,29 @@
+# Software factory rules
+
+Every instruction the owner (rob) gives about how the factory works is a rule
+here: numbered, dated, in the owner's words, with what enforces it (REQ-SPEC-009).
+Rules are never deleted. A rule that changes is marked `Replaced by R<n>`.
+The spec lint checks that every REQ-ID and ADR cited here exists.
+
+| # | Date | Rule (owner's words, condensed) | Enforced by |
+|---|---|---|---|
+| R1 | 2026-12-20 | Use a specialist agent for each phase of the SDLC. | REQ-ORCH-001; `.claude/agents/` |
+| R2 | 2026-12-20 | The factory is a Claude workflow. | ADR-0001; `.claude/skills/` |
+| R3 | 2026-12-20 | Everything is documented spec-first, with a layered docs-as-code scheme. | ADR-0002; REQ-SPEC-001…007; `scripts/spec_lint.py` |
+| R4 | 2026-12-20 | The phases are: document (spec), develop with unit tests, Cucumber tests, develop review, test review, pre-prod deploy, test execution, promote artifact, git release and release notes, prod deployment, prod smoke. | requirements §2 (P1–P16) |
+| R5 | 2026-12-20 | The deploy agent relies on each project's own deployment spec. | ADR-0004; REQ-DSP-001…005 |
+| R6 | 2026-12-20 | CI/CD runs on GitHub Actions, with a summary after each phase completes. | REQ-PIPE-001…006; REQ-SUM-001…005 |
+| R7 | 2026-12-20 | Every phase of every release is reported in a release report, included in the GitHub release notes. | ADR-0005; REQ-RPT-001…005 |
+| R8 | 2026-12-20 | Parallelise as much as possible (e.g. write Cucumber tests at the same time as development). | REQ-ORCH-003, REQ-ORCH-008; REQ-PIPE-006 |
+| R9 | 2026-12-20 | Automate as much as possible; only alert a human when there are problems. | ADR-0006; REQ-AUTO-001…017; REQ-ALRT-001…005 |
+| R10 | 2026-12-21 | Never bill API usage; run on the Claude subscription, and stop when its usage runs out. | REQ-AUTO-016; `ci.claude_credential`; `scripts/generate_workflows.py` |
+| R11 | 2026-12-22 | Use Sonnet wherever the token saving is significant compared with the loss of precision. | design §4 (models); `.claude/agents/*.md` `model:` |
+| R12 | 2026-12-22 | Maximise scripting during the SDLC: models only where scripts can't do the job. | ADR-0007; REQ-SCR-001…008; `scripts/factory_run.py` |
+| R13 | 2026-12-22 | The factory writes scripts for a project wherever it can. | ADR-0007; REQ-SCR-009…013; `docs/scripts.md` |
+| R14 | 2026-12-22 | When a spec changes behaviour, change the existing scenario's expectations; don't skip or supersede scenarios. | REQ-SPEC-008, REQ-SPEC-010; `.claude/agents/analyst.md`; `scripts/spec_lint.py` |
+| R15 | 2026-12-22 | Everything the owner says becomes a written factory rule. | REQ-SPEC-009; this file; `CLAUDE.md` |
+| R16 | 2026-12-22 | The Spec Critic blocks only on what affects behaviour, testability or safety; documentation nits (comments, docstrings, wording, metadata) are notes. | REQ-AUTO-018; `.claude/agents/spec-critic.md`; `scripts/factory_lib.py` `parse_critic` |
+| R17 | 2026-12-23 | Claude sessions do everything unprompted: commit, push, re-run, close alerts, approve waiting gates and deployments, and fix what they find, without asking first. They report, never ask. | `CLAUDE.md` |
+| R18 | 2026-12-23 | The factory generates each project's DevOps and embeds it in the project; its value is that every project follows the same DevOps, guardrails, stages and instructions. Stage commands can differ by technology, but the same generic architecture applies. | ADR-0008; REQ-UNI-001…006; `scripts/factory_sync.py`; `scripts/factory_conformance.py` |
+| R19 | 2026-12-23 | Each stage reports its progress, and there is an overall report for each feature. | REQ-SUM-001…005; REQ-FRP-001…004; `scripts/feature_report.py` |
+| R20 | 2026-12-23 | Do the work end to end; stop only to ask the owner for advice on a decision only they can make. | `templates/claude-factory.md`; `CLAUDE.md` |

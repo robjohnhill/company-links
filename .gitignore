@@ -1,0 +1,8 @@
+.factory/
+__pycache__/
+*.pyc
+.venv/
+data/
+*.duckdb
+*.duckdb.wal
+reports/

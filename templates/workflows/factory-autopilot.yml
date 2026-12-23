@@ -1,0 +1,270 @@
+# Software factory: autopilot (rev 4, ADR-0006). Copied unchanged by P0, except the
+# GENERATE lines (toolchain setup, so the headless run can execute project commands).
+#
+# Runs only when the repository variable FACTORY_AUTOPILOT is "on" (kill switch, REQ-AUTO-001).
+# Needs secrets: CLAUDE_CODE_OAUTH_TOKEN (Claude subscription, from `claude setup-token`) or
+# ANTHROPIC_API_KEY (API billing), and FACTORY_BOT_TOKEN (contents, pull requests, issues and
+# variables: read/write on this repo). Optional: FACTORY_ALERT_WEBHOOK.
+#
+# Trust model (REQ-AUTO-016/017):
+#  - Claude steps get only the Claude credential. Checkouts don't persist credentials. The
+#    project's permission rules refuse `git push` / `gh pr create` in headless mode.
+#  - Only workflow steps (scripts/autopilot.py, scripts/alert.py) hold the bot token.
+#  - Only users with write access can start (label) or resume (comment) a feature.
+name: factory-autopilot
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [factory-pr]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-autopilot-${{ github.event.issue.number || github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+env:
+  CLAUDE_CODE_VERSION: "2.1.266"     # pin; bump deliberately
+  # Headless runs can't answer permission prompts, and the project's settings.json rules
+  # don't apply there, so the tools are passed explicitly. Pushing, gh, curl and web stay denied;
+  # the runner holds no push credential either (REQ-AUTO-016).
+  CLAUDE_ALLOWED_TOOLS: "Read,Write,Edit,MultiEdit,Glob,Grep,Agent,Task,TodoWrite,Bash(python3:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git switch:*),Bash(git checkout:*),Bash(git branch:*),Bash(git merge:*),Bash(git worktree:*),Bash(git rev-parse:*),Bash(ls:*),Bash(cat:*),Bash(mkdir:*),Bash(cd:*)"
+  CLAUDE_DISALLOWED_TOOLS: "Bash(git push:*),Bash(gh:*),Bash(curl:*),Bash(wget:*),WebFetch,WebSearch"
+  FACTORY_OUT: .factory/out
+
+defaults:
+  run:
+    shell: bash                  # bash -eo pipefail: a failing script before `| tee` fails the step
+
+jobs:
+  # ------------------------------------------------------------ P1-P7 headless (REQ-AUTO-002/006/007/010)
+  run:
+    if: >-
+      vars.FACTORY_AUTOPILOT == 'on' && !github.event.issue.pull_request && (
+        (github.event_name == 'issues' && github.event.label.name == 'factory') ||
+        (github.event_name == 'issue_comment' &&
+         contains(github.event.issue.labels.*.name, 'factory:needs-human') &&
+         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+         github.event.comment.user.type != 'Bot'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+      ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }   # all branches, no stored token
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      # GENERATE: toolchain setup + dependency install for the project's commands
+      - run: npm install -g "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+      - name: Git identity
+        run: |
+          git config user.name "factory-autopilot[bot]"
+          git config user.email "factory-autopilot@users.noreply.github.com"
+          mkdir -p "$FACTORY_OUT"
+
+      - name: Decide and prepare the feature branch
+        id: start
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          python3 scripts/autopilot.py start --event "$GITHUB_EVENT_PATH" --event-name "$GITHUB_EVENT_NAME" \
+            | tee "$FACTORY_OUT/start.json"
+          for k in action dir skill_args reason; do
+            echo "$k=$(jq -r ".$k // \"\"" "$FACTORY_OUT/start.json")" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Budget (REQ-AUTO-015)
+        id: budget
+        if: steps.start.outputs.action != 'ignore'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          set +e
+          python3 scripts/cost_ledger.py budget --feature "${{ steps.start.outputs.dir }}" | tee "$FACTORY_OUT/budget.json"
+          code=${PIPESTATUS[0]}
+          echo "usd=$(jq -r .allowed_usd "$FACTORY_OUT/budget.json")" >> "$GITHUB_OUTPUT"
+          echo "exhausted=$([ "$code" = 3 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Alert - budget exhausted
+        if: steps.budget.outputs.exhausted == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+          FACTORY_ALERT_WEBHOOK: ${{ secrets.FACTORY_ALERT_WEBHOOK }}
+        run: |
+          d="${{ steps.start.outputs.dir }}"; id="${d#specs/}"
+          python3 scripts/alert.py open --key "$id/budget" --title "$id: budget exhausted" \
+            --what "The autopilot did not start a run for $id (issue #$ISSUE) because a budget is used up." \
+            --evidence-file "$FACTORY_OUT/budget.json" \
+            --need "Raise autopilot.budget_usd in .claude/factory.json or wait for next month, then comment on #$ISSUE." \
+            --link "$RUN_URL" --link "${{ github.server_url }}/${{ github.repository }}/issues/$ISSUE"
+          gh issue edit "$ISSUE" --add-label "factory:needs-human"
+
+      - name: Factory driver (script; models only for phase agents)
+        id: claude
+        if: steps.start.outputs.action != 'ignore' && steps.budget.outputs.exhausted != 'true'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # subscription (claude setup-token)
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}               # or API billing; ignored if the token is set
+          FACTORY_ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+        run: |
+          [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || unset ANTHROPIC_API_KEY   # subscription wins: never bill the API
+          # A script drives P1-P7 (ADR-0007); it calls claude only for the phase agents.
+          # Exit 10 (waiting at a gate) and 20 (stopped) are handled by the Finish step.
+          python3 scripts/factory_run.py ${{ steps.start.outputs.skill_args }} \
+            --budget "${{ steps.budget.outputs.usd }}" --labels "$FACTORY_ISSUE_LABELS" || echo "driver exit $?"
+
+      - name: Record cost
+        if: always() && steps.claude.outcome != 'skipped' && steps.start.outputs.action != 'ignore'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          python3 scripts/cost_ledger.py record --month-only --feature "${{ steps.start.outputs.dir }}" \
+            --result-json "$FACTORY_OUT/claude.json" --run "$GITHUB_RUN_ID"
+
+      - name: Finish - push, open PR with auto-merge, wait for a human, or alert
+        if: always() && steps.claude.outcome != 'skipped' && steps.start.outputs.action != 'ignore'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+          FACTORY_ALERT_WEBHOOK: ${{ secrets.FACTORY_ALERT_WEBHOOK }}
+        run: |
+          python3 scripts/autopilot.py finish --issue "$ISSUE" --dir "${{ steps.start.outputs.dir }}" \
+            --run-url "$RUN_URL" --labels "$ISSUE_LABELS" | tee "$FACTORY_OUT/finish.json"
+          echo "### Autopilot: $(jq -r .outcome "$FACTORY_OUT/finish.json")" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: autopilot-run, path: .factory/out/, include-hidden-files: true, if-no-files-found: ignore }
+
+  # ------------------------------------------------------------ automatic CI fixes (REQ-AUTO-012, ALRT-005)
+  fix:
+    if: >-
+      vars.FACTORY_AUTOPILOT == 'on' && github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'factory/') &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["failure","success"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read                    # read the failed run's log
+    env:
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      FAILED_RUN: ${{ github.event.workflow_run.id }}
+      FAILED_URL: ${{ github.event.workflow_run.html_url }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # On success only alerts are resolved, and auto-merge may already have deleted the
+      # branch: check out the branch only to fix a failure, else the default branch.
+      - uses: actions/checkout@v4
+        with:
+          ref: "${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch || '' }}"
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      # GENERATE: toolchain setup + dependency install for the project's commands
+      - name: Prepare
+        run: |
+          git config user.name "factory-autopilot[bot]"
+          git config user.email "factory-autopilot@users.noreply.github.com"
+          mkdir -p "$FACTORY_OUT"
+          echo "ID=${BRANCH#factory/}" >> "$GITHUB_ENV"
+
+      - name: Checks green - resolve this PR's check alerts
+        if: github.event.workflow_run.conclusion == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          python3 scripts/alert.py resolve --key "$ID/pr-checks" --comment "Resolved: PR checks passed in $FAILED_URL"
+
+      - name: Plan the fix
+        id: plan
+        if: github.event.workflow_run.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          python3 scripts/autopilot.py fix-plan --branch "$BRANCH" | tee "$FACTORY_OUT/plan.json"
+          for k in action attempt label pr url; do
+            echo "$k=$(jq -r ".$k // \"\"" "$FACTORY_OUT/plan.json")" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Failed log
+        if: steps.plan.outputs.action == 'fix' || steps.plan.outputs.action == 'exhausted'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run view "$FAILED_RUN" --log-failed | tail -n 400 > "$FACTORY_OUT/ci-failed.log" || true
+
+      - name: Budget
+        id: budget
+        if: steps.plan.outputs.action == 'fix'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          set +e
+          python3 scripts/cost_ledger.py budget --feature "specs/$ID" | tee "$FACTORY_OUT/budget.json"
+          code=${PIPESTATUS[0]}
+          echo "usd=$(jq -r .allowed_usd "$FACTORY_OUT/budget.json")" >> "$GITHUB_OUTPUT"
+          echo "exhausted=$([ "$code" = 3 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Count the attempt
+        if: steps.plan.outputs.action == 'fix' && steps.budget.outputs.exhausted != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          gh label create "${{ steps.plan.outputs.label }}" --color fbca04 --force >/dev/null 2>&1 || true
+          gh pr edit "${{ steps.plan.outputs.pr }}" --add-label "${{ steps.plan.outputs.label }}"
+
+      - name: CI fix (script routes the failure to one agent)
+        id: claude
+        if: steps.plan.outputs.action == 'fix' && steps.budget.outputs.exhausted != 'true'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}   # subscription (claude setup-token)
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}               # or API billing; ignored if the token is set
+        run: |
+          [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] || unset ANTHROPIC_API_KEY   # subscription wins: never bill the API
+          python3 scripts/factory_run.py "specs/$ID" --autopilot --fix-ci "$FACTORY_OUT/ci-failed.log" \
+            --budget "${{ steps.budget.outputs.usd }}" || echo "driver exit $?"
+
+      - name: Record cost and push the fix
+        if: steps.claude.outcome == 'success' || steps.claude.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+        run: |
+          python3 scripts/cost_ledger.py record --month-only --feature "specs/$ID" --result-json "$FACTORY_OUT/claude.json" --run "$GITHUB_RUN_ID"
+          python3 scripts/autopilot.py push --branch "$BRANCH" \
+            --message "fix($ID): automatic CI fix attempt ${{ steps.plan.outputs.attempt }}"
+
+      - name: Alert - checks still failing
+        if: steps.plan.outputs.action == 'exhausted' || steps.budget.outputs.exhausted == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_BOT_TOKEN }}
+          FACTORY_ALERT_WEBHOOK: ${{ secrets.FACTORY_ALERT_WEBHOOK }}
+        run: |
+          python3 scripts/alert.py open --key "$ID/pr-checks" --title "$ID: PR checks failing" \
+            --what "The PR checks for $ID still fail after the automatic fix attempts (or the budget ran out)." \
+            --evidence-file "$FACTORY_OUT/ci-failed.log" \
+            --tried "$(jq -r '.attempts_done // 0' "$FACTORY_OUT/plan.json") automatic fix attempt(s)." \
+            --need "Fix the branch $BRANCH by hand, or remove the factory:fix-* labels to allow more attempts." \
+            --link "${{ steps.plan.outputs.url }}" --link "$FAILED_URL" --link "$RUN_URL"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: autopilot-fix, path: .factory/out/, include-hidden-files: true, if-no-files-found: ignore }
