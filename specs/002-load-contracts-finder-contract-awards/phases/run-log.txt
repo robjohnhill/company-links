@@ -4,3 +4,4 @@
 - 2026-12-23T22:27:21+00:00 next: GATE1
 - 2026-12-23T22:27:21+00:00 GATE1: start spec-critic (opus), cap 19.57
 - 2026-12-23T22:28:09+00:00 GATE1: spec-critic ok cost 0.56
+- 2026-12-23T22:28:09+00:00 GATE1: waiting for a human: spec lint: 1 problem(s); Spec Critic verdict QUESTIONS; risk critic: Gate 1: privacy: awarded suppliers can be sole traders, so the supplier names and postcodes stored here can be personal data under UK GDPR. The request asks for these fields, the source is public, street addresses and contact points are excluded, and output is counts only (REQ-CON-026, REQ-CON-028), but a human should accept storing them.
