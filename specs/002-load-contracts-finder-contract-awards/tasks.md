@@ -1,7 +1,7 @@
 ---
 id: 002-load-contracts-finder-contract-awards
 title: Load Contracts Finder contract awards and link suppliers to companies: Tasks
-status: approved
+status: implemented
 owner:
 approved_by: factory
 supersedes:
