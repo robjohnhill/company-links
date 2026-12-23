@@ -66,7 +66,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: both scripts behave as in design section 8 and have rows in `docs/scripts.md`; unit tests pass without the `load contracts` command (stub it), cover the pages of 100, repeatable output and every link method occurring in the data, and for the measurement the failure, time and memory exits, the unchanged source database and counts-only output; lint clean
 
-- [ ] **T9: Project scripts: contracts refresh, re-link in the company refresh** `REQ-CON-026` `REQ-CON-035`
+- [x] **T9: Project scripts: contracts refresh, re-link in the company refresh** `REQ-CON-026` `REQ-CON-035`
   - Track: dev
   - Files: scripts/refresh_contracts.sh, scripts/refresh_companies.sh, tests/test_refresh_contracts.py, tests/test_refresh_companies.py, docs/scripts.md
   - Depends on: none
