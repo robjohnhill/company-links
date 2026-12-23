@@ -15,7 +15,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
 
 ## Dev track
 
-- [ ] **T1: Schema: contract tables, `suppliers_without_id` upgrade, package** `REQ-CON-001` `REQ-CON-019` `REQ-CON-031` `REQ-CON-034` `REQ-CON-038` `REQ-CH-*`
+- [x] **T1: Schema: contract tables, `suppliers_without_id` upgrade, package** `REQ-CON-001` `REQ-CON-019` `REQ-CON-031` `REQ-CON-034` `REQ-CON-038` `REQ-CH-*`
   - Track: dev
   - Files: src/links/db.py, src/links/contracts/__init__.py, tests/test_db.py, tests/test_cli.py
   - Depends on: none
