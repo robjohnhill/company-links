@@ -54,3 +54,12 @@ Answers to the Gate 1 questions and blocking findings:
 5. Any failed load (corrupt zip, zip with no CSV, missing required column, malformed or truncated row, failure partway such as disk full) leaves `companies` and `load_runs` exactly as they were: the load is one transaction. Add scenarios for a corrupt zip, a zip with no CSV and a malformed row.
 6. Company numbers: a row with an empty company number is rejected and counted (the load continues; the rejected count is stored in `load_runs` and shown by `links stats`). Two rows with the same company number after normalisation fail the whole load (a sign of a bad file), leaving the tables unchanged, and the error names the number.
 7. Memory limit of 4 GB is fine. Staging runs the CLI in the release container with host networking and the scenario temp directory as its working directory (CLAUDE.md), so fixture servers on localhost work there.
+
+## Clarification from @robjohnhill (owner, via Claude under R17) 2026-12-23 21:14 UTC
+
+Answers to Gate 1 attempt 2:
+
+1. A snapshot with no loadable rows (header only, or every row rejected) is a bad file: the load fails and leaves `companies` and `load_runs` unchanged. Add header-only and all-rejected rows to the REQ-CH-017 scenario outline and limit REQ-CH-026 to loads with at least one loadable row.
+2. "&" becomes the word AND with a space on each side, then repeated spaces collapse: "Invented&Sons Limited" -> `INVENTED AND SONS LTD`.
+3. Hyphens and slashes become spaces (so "SMITH-JONES" and "SMITH JONES" match); other punctuation is deleted (so "P.L.C." -> PLC).
+4. Error messages give the line number and cause only, never the row's content (no names in logs).
