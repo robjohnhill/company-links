@@ -5,16 +5,215 @@
 # approved_by:
 # supersedes:
 
-# Rules:
-# - At least one scenario per functional REQ-ID, tagged @REQ-<AREA>-<NNN>.
-# - Tag production-critical, side-effect-safe scenarios @smoke (they run in production, P15).
-# - Tag scenarios that cannot be automated @manual (excluded from CI runs).
-# - Describe behaviour through the interfaces in design.md, never internal code.
+# All data is synthetic. Snapshot files use the real Companies House header layout,
+# including leading spaces. Columns not shown in a table are left empty.
 
 Feature: Load Companies House basic company data into DuckDB
 
-  @REQ-XXX-001
-  Scenario: <behaviour in one line>
-    Given <context>
-    When <action>
-    Then <observable outcome>
+  @smoke @REQ-CH-001
+  Scenario: Initialising creates the schema
+    When I run "links db init"
+    Then the exit code is 0
+    And the table "companies" has the columns "company_number, name, status, category, incorporation_date, dissolution_date, postcode, sic_codes, snapshot_date, name_key, postcode_key"
+    And the table "load_runs" has the columns "feed, source_file, snapshot_date, rows, started_at, finished_at"
+
+  @REQ-CH-002
+  Scenario: Initialising again keeps existing data
+    Given a database with the snapshot dated 2026-12-01 of 3 companies loaded
+    When I run "links db init"
+    Then the exit code is 0
+    And "companies" has 3 rows
+    And "load_runs" has 1 row
+
+  @REQ-CH-003
+  Scenario Outline: The database location can be chosen
+    When I run db init with the database chosen by <method>
+    Then the exit code is 0
+    And the database file "<path>" exists
+
+    Examples:
+      | method                                      | path               |
+      | neither --db nor LINKS_DB                   | data/links.duckdb  |
+      | LINKS_DB "env.duckdb"                       | env.duckdb         |
+      | LINKS_DB "env.duckdb" and --db "opt.duckdb" | opt.duckdb         |
+
+  @REQ-CH-004 @REQ-CH-005
+  Scenario: The newest "as one file" zip is downloaded from the given base URL
+    Given a fixture download site whose page links:
+      | file                                        |
+      | BasicCompanyDataAsOneFile-2026-11-01.zip    |
+      | BasicCompanyDataAsOneFile-2026-12-01.zip    |
+      | BasicCompanyData-2026-12-01-part1_7.zip     |
+    When I run "links download companies" with --base-url set to the fixture site
+    Then the exit code is 0
+    And the raw directory contains only "BasicCompanyDataAsOneFile-2026-12-01.zip"
+    And the downloaded file is identical to the one served
+
+  @REQ-CH-006
+  Scenario: An already downloaded zip is not fetched again
+    Given a fixture download site offering "BasicCompanyDataAsOneFile-2026-12-01.zip"
+    And that zip is already in the raw directory
+    When I run "links download companies" with --base-url set to the fixture site
+    Then the exit code is 0
+    And the fixture site received no request for the zip
+    And the file in the raw directory is unchanged
+
+  @REQ-CH-007
+  Scenario Outline: An unusable download page is an error
+    Given a fixture download site where <problem>
+    When I run "links download companies" with --base-url set to the fixture site
+    Then the exit code is not 0
+    And an error message is printed
+    And the raw directory contains no zip
+
+    Examples:
+      | problem                           |
+      | the page returns HTTP 500         |
+      | the page links only the part zips |
+
+  @REQ-CH-008
+  Scenario: An interrupted download leaves no file behind
+    Given a fixture download site that closes the connection halfway through the zip
+    When I run "links download companies" with --base-url set to the fixture site
+    Then the exit code is not 0
+    And the raw directory has no file named "BasicCompanyDataAsOneFile-2026-12-01.zip"
+
+  @smoke @REQ-CH-009 @REQ-CH-013
+  Scenario Outline: A snapshot loads from a CSV or a zip
+    Given an initialised database
+    And a snapshot <format> file dated 2026-12-01 with companies:
+      | CompanyName     | CompanyNumber | CompanyStatus | CompanyCategory         | RegAddress.PostCode |
+      | ALPHA TEST LTD  | TS000001      | Active        | Private Limited Company | ZZ1 1ZZ             |
+      | BETA TEST PLC   | TS000002      | Liquidation   | Public Limited Company  | ZZ2 2ZZ             |
+    When I load the snapshot file
+    Then the exit code is 0
+    And "companies" contains exactly:
+      | company_number | name           | status      | category                | postcode | snapshot_date |
+      | TS000001       | ALPHA TEST LTD | Active      | Private Limited Company | ZZ1 1ZZ  | 2026-12-01    |
+      | TS000002       | BETA TEST PLC  | Liquidation | Public Limited Company  | ZZ2 2ZZ  | 2026-12-01    |
+
+    Examples:
+      | format |
+      | CSV    |
+      | zip    |
+
+  @REQ-CH-010
+  Scenario Outline: Company numbers are normalised
+    Given an initialised database
+    And a snapshot with a company numbered "<source>"
+    When I load the snapshot file
+    Then the stored company number is "<stored>"
+
+    Examples:
+      | source   | stored   |
+      | 1234     | 00001234 |
+      | 00001234 | 00001234 |
+      | ts000001 | TS000001 |
+
+  @REQ-CH-011
+  Scenario: Dates are read as day, month, year
+    Given an initialised database
+    And a snapshot with a company with IncorporationDate "03/04/2001" and DissolutionDate ""
+    When I load the snapshot file
+    Then its incorporation_date is 2001-04-03
+    And its dissolution_date is null
+
+  @REQ-CH-012
+  Scenario Outline: SIC codes are stored as a list of codes
+    Given an initialised database
+    And a snapshot with a company with SIC texts "<first>" and "<second>"
+    When I load the snapshot file
+    Then its sic_codes are "<codes>"
+
+    Examples:
+      | first                  | second                | codes       |
+      | 62012 - Invented trade | 70229 - Another trade | 62012,70229 |
+      | None Supplied          |                       |             |
+
+  @REQ-CH-014
+  Scenario: Reloading the same snapshot does not duplicate rows
+    Given a database with the snapshot dated 2026-12-01 of 3 companies loaded
+    When I load the same snapshot file again
+    Then the exit code is 0
+    And "companies" has 3 rows
+
+  @REQ-CH-015
+  Scenario: A newer snapshot replaces the table contents
+    Given a database with a snapshot dated 2026-11-01 of companies "TS000001" and "TS000002" loaded
+    And a snapshot file dated 2026-12-01 of companies "TS000002" and "TS000003"
+    When I load the snapshot file
+    Then "companies" holds only the company numbers "TS000002" and "TS000003"
+    And every row has snapshot_date 2026-12-01
+
+  @REQ-CH-016
+  Scenario: Each successful load is recorded
+    Given a database with the snapshot dated 2026-12-01 of 3 companies loaded
+    When I load the same snapshot file again
+    Then "load_runs" has 2 rows
+    And each row has feed "companies", the snapshot file name, snapshot_date 2026-12-01 and rows 3
+    And each row has a started_at that is not after its finished_at
+
+  @REQ-CH-017
+  Scenario Outline: A failed load changes nothing
+    Given a database with the snapshot dated 2026-11-01 of 3 companies loaded
+    When I load a snapshot file that <problem>
+    Then the exit code is not 0
+    And an error message is printed
+    And "companies" is unchanged
+    And "load_runs" has 1 row
+
+    Examples:
+      | problem                            |
+      | does not exist                     |
+      | has no date in its name            |
+      | has no CompanyNumber column        |
+      | has IncorporationDate "31/02/2001" |
+
+  @REQ-CH-018 @REQ-CH-019
+  Scenario Outline: Company names get a matching key
+    Given an initialised database
+    And a snapshot with a company named "<name>"
+    When I load the snapshot file
+    Then its name_key is "<key>"
+
+    Examples:
+      | name                                             | key                    |
+      | The Invented Widget Company Limited              | INVENTED WIDGET COMPANY LTD |
+      | INVENTED  WIDGETS (THEALE) LTD.                  | INVENTED WIDGETS THEALE LTD |
+      | Invented Widgets Public Limited Company          | INVENTED WIDGETS PLC   |
+      | INVENTED WIDGETS P.L.C.                          | INVENTED WIDGETS PLC   |
+      | Invented Partners Limited Liability Partnership  | INVENTED PARTNERS LLP  |
+
+  @REQ-CH-020
+  Scenario Outline: Postcodes get a matching key
+    Given an initialised database
+    And a snapshot with a company with postcode "<postcode>"
+    When I load the snapshot file
+    Then its postcode_key is "<key>"
+
+    Examples:
+      | postcode  | key      |
+      | zz11zz    | ZZ1 1ZZ  |
+      | ZZ1   1ZZ | ZZ1 1ZZ  |
+      | zz9z 9zz  | ZZ9Z 9ZZ |
+
+  @smoke @REQ-CH-021
+  Scenario: Stats print counts only
+    Given a database with a snapshot dated 2026-12-01 loaded containing:
+      | CompanyName    | CompanyNumber | CompanyStatus | RegAddress.PostCode |
+      | ALPHA TEST LTD | TS000001      | Active        | ZZ1 1ZZ             |
+      | BETA TEST LTD  | TS000002      | Active        | ZZ2 2ZZ             |
+      | GAMMA TEST LTD | TS000003      | Liquidation   | ZZ3 3ZZ             |
+    When I run "links stats"
+    Then the exit code is 0
+    And the output has the line "Active: 2"
+    And the output has the line "Liquidation: 1"
+    And the output has the line "Latest snapshot: 2026-12-01"
+    And the output contains no company name, number or postcode from the snapshot
+
+  @manual @REQ-NFR-001 @REQ-NFR-002
+  Scenario: A full snapshot loads in time and in bounded memory
+    Given the current full Companies House snapshot on a laptop with 4 CPU cores, 16 GB of memory and an SSD
+    When I load it while measuring elapsed time and peak resident memory
+    Then the load finishes in under 10 minutes
+    And peak resident memory stays below 4 GB
