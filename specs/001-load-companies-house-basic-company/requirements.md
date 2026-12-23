@@ -1,9 +1,9 @@
 ---
 id: 001-load-companies-house-basic-company
 title: Load Companies House basic company data into DuckDB
-status: implemented
+status: draft
 owner:
-approved_by: autopilot
+approved_by: 
 supersedes:
 ---
 

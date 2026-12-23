@@ -1,8 +1,8 @@
 # id: 001-load-companies-house-basic-company
 # title: Load Companies House basic company data into DuckDB: Acceptance scenarios
-# status: implemented
+# status: draft
 # owner:
-# approved_by: autopilot
+# approved_by: 
 # supersedes:
 
 # All data is synthetic. Snapshot files use the real Companies House header layout,

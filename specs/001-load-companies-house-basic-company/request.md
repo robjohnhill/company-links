@@ -63,3 +63,25 @@ Answers to Gate 1 attempt 2:
 2. "&" becomes the word AND with a space on each side, then repeated spaces collapse: "Invented&Sons Limited" -> `INVENTED AND SONS LTD`.
 3. Hyphens and slashes become spaces (so "SMITH-JONES" and "SMITH JONES" match); other punctuation is deleted (so "P.L.C." -> PLC).
 4. Error messages give the line number and cause only, never the row's content (no names in logs).
+
+## Clarification from @robjohnhill (owner, via Claude under R17) 2026-12-23 21:56 UTC
+
+Change after a real-data check (owner, via Claude under R17).
+
+The real Companies House snapshot (BasicCompanyDataAsOneFile-2026-12-23.zip, 5,701,006 records) fails to load:
+"error: line 23959: too few fields". It has exactly one broken record: a line break between two fields
+(outside quotes) splits the record across two physical lines. The first line has 52 fields; the next
+physical line starts with a comma and has 4 fields (the first empty), so joining them gives exactly the
+55 header fields. The file also ends with an empty line. Every other record has 55 fields.
+
+Requirements change:
+- New REQ-CH-030: WHEN a physical line starts with a comma and joining it to the previous line (without the
+  line break) gives a row with exactly the header's number of fields, the system SHALL load the joined row
+  and count it as repaired; `load_runs` stores the repaired count and `links stats` shows it.
+- Empty lines (including a trailing empty line) are ignored, not errors.
+- Any other malformed row still fails the load (REQ-CH-017 unchanged).
+- Add a scenario with a split record that is repaired, and one where joining does not give the header's
+  field count, which still fails.
+Design: the repair happens in the streaming Python row check (it already reads every line) by writing a
+repaired copy only when a repair is needed, or an equivalent approach that keeps DuckDB loading the rows;
+the 10-minute and 4 GB limits still hold. Task T14 implements it.

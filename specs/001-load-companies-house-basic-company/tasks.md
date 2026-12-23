@@ -77,6 +77,12 @@ Step files must not define the same or overlapping patterns (behave rejects
 ambiguous steps). T10 owns every shared step; T11 to T13 define only their own.
 Follow design 4.5.
 
+- [ ] **T14: Repair a record split across two lines** `REQ-CH-030` `REQ-CH-017`
+  - Track: dev
+  - Files: src/links/companies/diagnose.py, src/links/companies/load.py, tests/test_load.py, tests/test_diagnose.py
+  - Depends on: T9
+  - Done when: a record split by a line break between fields is joined and loaded when the join gives the header's field count, counted as repaired in `load_runs` and `links stats`; empty lines are ignored; any other bad row still fails; unit tests cover each case; lint clean
+
 - [x] **T10: Shared steps and helpers, schema and database location** `REQ-CH-001` `REQ-CH-002` `REQ-CH-003`
   - Track: test
   - Files: specs/steps/support.py, specs/steps/common_steps.py
@@ -108,3 +114,4 @@ Follow design 4.5.
 - Wave 1: T1, T2, T10
 - Wave 2: T3, T4, T5, T6, T7, T8, T11, T12, T13
 - Wave 3: T9
+- Wave 4: T14
