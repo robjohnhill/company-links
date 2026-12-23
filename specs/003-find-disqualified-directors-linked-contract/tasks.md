@@ -74,7 +74,7 @@ requirement of an earlier feature changes.
   - Done when: the script behaves as in design section 8 (own fixture server, request count, most in any 300 s, overlap count, exit 1 on a breach); unit tests use small sizes and a fake command or clock; the `docs/scripts.md` row is added; lint clean
   - Note: depends on T3 only because they share `docs/scripts.md`
 
-- [ ] **T10: Read lists and details through the cache** `REQ-DISQ-010` `REQ-DISQ-012` `REQ-DISQ-016` `REQ-DISQ-018` `REQ-DISQ-021` `REQ-DISQ-022` `REQ-DISQ-026` `REQ-DISQ-050` `REQ-DISQ-051` `REQ-DISQ-052` `REQ-DISQ-053` `REQ-DISQ-054` `REQ-DISQ-057`
+- [x] **T10: Read lists and details through the cache** `REQ-DISQ-010` `REQ-DISQ-012` `REQ-DISQ-016` `REQ-DISQ-018` `REQ-DISQ-021` `REQ-DISQ-022` `REQ-DISQ-026` `REQ-DISQ-050` `REQ-DISQ-051` `REQ-DISQ-052` `REQ-DISQ-053` `REQ-DISQ-054` `REQ-DISQ-057`
   - Track: dev
   - Files: src/links/disqualified/fetch.py, tests/test_disqualified_fetch.py
   - Depends on: T4, T5

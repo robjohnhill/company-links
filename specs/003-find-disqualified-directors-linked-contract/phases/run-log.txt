@@ -58,3 +58,10 @@
 - 2026-12-23T23:53:57+00:00 P4P5 T18: test-engineer ok cost 0.56
 - 2026-12-23T23:53:59+00:00 P4P5 T8: developer ok cost 0.38
 - 2026-12-23T23:54:40+00:00 P4P5 T6: developer ok cost 1.05
+- 2026-12-23T23:54:41+00:00 next: P4P5
+- 2026-12-23T23:54:41+00:00 P4P5 T10: start developer (opus), cap 4.19
+- 2026-12-23T23:54:41+00:00 P4P5 T12: start developer, cap 4.19
+- 2026-12-23T23:54:41+00:00 P4P5 T11: start developer (opus), cap 4.19
+- 2026-12-23T23:57:21+00:00 P4P5 T10: developer ok cost 0.87
+- 2026-12-23T23:57:31+00:00 P4P5 T12: developer ok cost 0.46
+- 2026-12-23T23:58:54+00:00 P4P5 T11: developer ok cost 1.45
