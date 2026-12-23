@@ -134,7 +134,7 @@ Reuse the steps already in `specs/steps/` (for example `the output is the line`,
   - Depends on: T15
   - Done when: "An unreadable disqualification end date", "A match is flagged when the appointment overlaps" and "Permission to act removes the lead" are runnable
 
-- [ ] **T18: Failure, retry, cache and security steps** `REQ-DISQ-003` `REQ-DISQ-004` `REQ-DISQ-005` `REQ-DISQ-006` `REQ-DISQ-007` `REQ-DISQ-008` `REQ-DISQ-009` `REQ-DISQ-010` `REQ-DISQ-011` `REQ-DISQ-012` `REQ-DISQ-014` `REQ-DISQ-019` `REQ-DISQ-027` `REQ-DISQ-048` `REQ-DISQ-049` `REQ-DISQ-050` `REQ-DISQ-051` `REQ-DISQ-052` `REQ-DISQ-053` `REQ-DISQ-054` `REQ-NFR-004` `REQ-NFR-005`
+- [x] **T18: Failure, retry, cache and security steps** `REQ-DISQ-003` `REQ-DISQ-004` `REQ-DISQ-005` `REQ-DISQ-006` `REQ-DISQ-007` `REQ-DISQ-008` `REQ-DISQ-009` `REQ-DISQ-010` `REQ-DISQ-011` `REQ-DISQ-012` `REQ-DISQ-014` `REQ-DISQ-019` `REQ-DISQ-027` `REQ-DISQ-048` `REQ-DISQ-049` `REQ-DISQ-050` `REQ-DISQ-051` `REQ-DISQ-052` `REQ-DISQ-053` `REQ-DISQ-054` `REQ-NFR-004` `REQ-NFR-005`
   - Track: test
   - Files: specs/steps/disqualified_request_steps.py
   - Depends on: T15
