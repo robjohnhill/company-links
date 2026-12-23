@@ -46,3 +46,24 @@ multi-page result linked by `links.next`. Be polite to the service: one request 
 backoff on HTTP 429/5xx.
 
 This feature builds on feature 001 (companies table, normalised name and postcode keys), which is in PR #4.
+
+## Clarification from @robjohnhill (owner, via Claude under R17) 2026-12-23 22:28 UTC
+
+Answers to Gate 1 (owner, via Claude under R17):
+
+1. Re-linking: do not change feature 001's load. Add `links link suppliers`, which rebuilds
+   `supplier_company_links` for every stored supplier against the current `companies` snapshot in one
+   transaction, and run it at the end of every `links load contracts`. Record the companies snapshot date
+   the links were made against; `links stats` shows it and prints a warning line when it is older than the
+   latest companies snapshot ("links are older than the companies snapshot: run `links link suppliers`").
+2. A `suppliers[]` entry with no `id`: use the party in the same release with role "supplier" and the same
+   `name` if exactly one exists; otherwise store it under the generated id `<ocid>/<award id>/<position>`
+   with its name and no identifiers, and count it in `load_runs` as "suppliers without id".
+3. Release order: compare the full timestamp, not the day. A release with a missing or unreadable `date`
+   is older than any dated release. For equal timestamps keep the release with the greatest `id` (string
+   comparison), so the result never depends on input order.
+4. Add the two-run scenario: the newer release loaded last, with a changed value and one supplier removed;
+   the old supplier row and its link are gone.
+5. Privacy risk accepted: storing supplier name, postcode and identifiers is needed for linking; the
+   source is public (Open Government Licence); street addresses and contact points are not stored; CI and
+   stats output counts only. Note it as a decision in requirements.md.
