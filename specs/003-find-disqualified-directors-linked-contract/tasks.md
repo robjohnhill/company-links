@@ -61,7 +61,7 @@ requirement of an earlier feature changes.
   - Depends on: T1
   - Done when: `stats_lines` follows design 4.8, stays read-only, and prints as before for a database without the new loads or tables; unit tests fill the tables directly; lint clean
 
-- [ ] **T8: CLI: officer and disqualification loads and the report** `REQ-DISQ-003` `REQ-DISQ-004` `REQ-DISQ-006` `REQ-DISQ-011` `REQ-DISQ-012` `REQ-DISQ-014` `REQ-DISQ-019` `REQ-DISQ-027` `REQ-DISQ-035` `REQ-DISQ-043` `REQ-DISQ-048`
+- [x] **T8: CLI: officer and disqualification loads and the report** `REQ-DISQ-003` `REQ-DISQ-004` `REQ-DISQ-006` `REQ-DISQ-011` `REQ-DISQ-012` `REQ-DISQ-014` `REQ-DISQ-019` `REQ-DISQ-027` `REQ-DISQ-035` `REQ-DISQ-043` `REQ-DISQ-048`
   - Track: dev
   - Files: src/links/__main__.py, tests/test_cli_disqualified.py
   - Depends on: T2
