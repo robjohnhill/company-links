@@ -10,3 +10,7 @@
 - 2026-12-23T23:39:40+00:00 GATE1: analyst ok cost 0.44
 - 2026-12-23T23:39:40+00:00 GATE1: start spec-critic (opus), cap 19.56
 - 2026-12-23T23:40:40+00:00 GATE1: spec-critic ok cost 0.53
+- 2026-12-23T23:40:40+00:00 GATE1: waiting for a human: risk critic: Gate 1: privacy: the feature collects names and birth months of all current officers of linked companies, caches responses, and writes a report pairing named people with disqualification records on a possible match only. The owner accepted this in the clarification of 2026-12-23 (answer 8a), with the retention now in REQ-DISQ-049. It stays listed because the area is high-risk whatever the quality of the spec.; risk critic: Gate 1: secrets: this is the first feature to use `COMPANIES_HOUSE_API_KEY`. The owner accepted this in answer 8b, and REQ-DISQ-048 now refuses any base URL that is neither HTTPS nor plain HTTP to `localhost` or `127.0.0.1`. An HTTPS `--base-url` still sends the key to whatever host is given.
+- 2026-12-23T23:40:40+00:00 next: GATE1
+- 2026-12-23T23:40:40+00:00 GATE1: start spec-critic (opus), cap 20.00
+- 2026-12-23T23:41:18+00:00 GATE1: spec-critic ok cost 0.54

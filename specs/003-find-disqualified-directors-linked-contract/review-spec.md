@@ -33,3 +33,13 @@ VERDICT: QUESTIONS
 - NOTE: For the design: the attempt 1 notes on advancing `start_index`, keying the cache by base URL, names in cache file names, `fetched_at`, back-to-back loads, `--max-age` validation, request timeouts, apostrophes and accents in `q`, and the unit tests still apply.
 - NOTE: The report still does not say when officers are newer than disqualifications or how many searches were truncated. A line in `disqualified.md` would stop a partial report from looking complete.
 VERDICT: PASS
+
+## Gate 1 attempt 3
+- RISK: privacy: the feature collects names and birth months of all current officers of linked companies, caches responses, and writes a report pairing named people with disqualification records on a possible match only. The owner accepted this in answer 8a of the 2026-12-23 clarification, with the retention in REQ-DISQ-049. It stays listed because the area is high-risk whatever the quality of the spec.
+- RISK: secrets: this is the first feature to use `COMPANIES_HOUSE_API_KEY`. The owner accepted this in answer 8b, and REQ-DISQ-048 implements the condition set there. An HTTPS `--base-url` still sends the key to whatever host is given.
+- NOTE: No blocking defect and no open question found. All eight owner answers were checked again against the requirements and scenarios, and each is covered. The two risks above are the only reason attempt 2 waited for a human, and they are unchanged.
+- NOTE: No earlier requirement or scenario needs editing. Checked against the requirements of features 001 and 002, `src/links/db.py` and `src/links/stats.py`: the new tables and stats lines are additive.
+- NOTE: If `links load disqualifications` runs before `links load officers`, it succeeds with 0 searches, and after the officers load REQ-DISQ-044 lets the report show 0 possible matches although no name was searched. Only `links stats` warns (REQ-DISQ-047). This is the strongest case for repeating that warning in `disqualified.md`, as attempts 1 and 2 suggested.
+- NOTE: The scenario "The key is not sent over plain HTTP to another host" checks the exit code and the error, but not that no request was sent. Unit tests should assert that the refusal comes before any connection is opened.
+- NOTE: The design and unit-test notes of attempts 1 and 2 still apply.
+VERDICT: PASS
