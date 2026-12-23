@@ -128,7 +128,7 @@ Reuse the steps already in `specs/steps/` (for example `the output is the line`,
   - Depends on: T15
   - Done when: the scenarios from "All pages are read" to "An officer with an unreadable resignation date", from "A company the API does not know" to "A disqualified officer whose details are not found", and "A list that says it has no results", "A name search answering 404" and "Missing and unreadable fields" are runnable
 
-- [ ] **T17: Matching status and permission steps** `REQ-DISQ-025` `REQ-DISQ-031` `REQ-DISQ-032` `REQ-DISQ-033` `REQ-DISQ-034` `REQ-DISQ-056` `REQ-DISQ-060`
+- [x] **T17: Matching status and permission steps** `REQ-DISQ-025` `REQ-DISQ-031` `REQ-DISQ-032` `REQ-DISQ-033` `REQ-DISQ-034` `REQ-DISQ-056` `REQ-DISQ-060`
   - Track: test
   - Files: specs/steps/disqualified_match_steps.py
   - Depends on: T15
