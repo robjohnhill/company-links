@@ -104,7 +104,12 @@
       "run": "developer:P4P5 T4",
       "usd": 0.9248,
       "at": "2026-12-23T22:43:25Z"
+    },
+    {
+      "run": "developer:P4P5 T5",
+      "usd": 1.2621,
+      "at": "2026-12-23T22:48:01Z"
     }
   ],
-  "total_usd": 9.5827
+  "total_usd": 10.8448
 }

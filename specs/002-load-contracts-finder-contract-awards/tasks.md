@@ -41,7 +41,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Done when: `rebuild_links` and `link_suppliers` follow design 4.5 (set-based SQL, semi-join on supplier keys); unit tests fill the tables directly and cover each rule, each unmatched reason, null and empty keys never matching, and a failure after the delete keeping the old links; lint clean
   - Flags: complex
 
-- [ ] **T5: Load contracts: store awards, re-link, record the run** `REQ-CON-008` `REQ-CON-010` `REQ-CON-011` `REQ-CON-014` `REQ-CON-015` `REQ-CON-016` `REQ-CON-017` `REQ-CON-018` `REQ-CON-019` `REQ-CON-020` `REQ-CON-027` `REQ-CON-031` `REQ-CON-034` `REQ-NFR-003`
+- [x] **T5: Load contracts: store awards, re-link, record the run** `REQ-CON-008` `REQ-CON-010` `REQ-CON-011` `REQ-CON-014` `REQ-CON-015` `REQ-CON-016` `REQ-CON-017` `REQ-CON-018` `REQ-CON-019` `REQ-CON-020` `REQ-CON-027` `REQ-CON-031` `REQ-CON-034` `REQ-NFR-003`
   - Track: dev
   - Files: src/links/contracts/load.py, tests/test_contracts_load.py
   - Depends on: T1, T2, T3, T4
