@@ -1,9 +1,9 @@
 ---
 id: 001-load-companies-house-basic-company
 title: Load Companies House basic company data into DuckDB
-status: draft
+status: approved
 owner:
-approved_by: autopilot
+approved_by: robjohnhill
 supersedes:
 revised: 2026-12-23 by 002-load-contracts-finder-contract-awards
 ---
