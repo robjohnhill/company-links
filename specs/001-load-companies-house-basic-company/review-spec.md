@@ -65,3 +65,13 @@ VERDICT: PASS
 - NOTE: For the design: section 3 says "No migration: this is the first schema", which is no longer true. Also say how the repaired copy is cleaned up and how much disk space it needs, and keep the check streaming so that the 10-minute and 4 GB limits hold.
 - NOTE: For unit tests: a record split into three lines (fails, because no single join gives the header's field count), a split record whose joined row has an invalid date or an empty company number, and a valid row that starts with a comma because its name is empty (not a repair).
 VERDICT: FAIL
+
+## Gate 1 attempt 5
+- NOTE: The blocking finding from attempt 4 is resolved by the maintainer's fourth clarification: no migration is needed, because the feature is unreleased and the only database with the earlier `load_runs` has been deleted. I checked: `data/` now holds only the downloaded zip, with no database file. The requirements record the decision and add no migration requirement, as instructed.
+- NOTE: No RISK raised. The `migrations` risk from attempt 4 rested on that database, which no longer exists. A failed load still changes nothing, an older snapshot is refused, and no secrets or disqualification records are involved.
+- NOTE: Every requirement traces to the request or a clarification and has a scenario, and critical paths are tagged `@smoke`. No earlier feature exists, so there is nothing to revise in place.
+- NOTE: REQ-CH-030 and REQ-CH-031 overlap in one rare case: an empty line followed by a complete row that starts with a comma because its name is empty. Joining them also gives the header's field count, so the row could be counted as repaired. The loaded data is the same either way. The design should apply REQ-CH-031 first (ignore the empty line, repaired count 0), with a unit test.
+- NOTE: For the design: `db.py`, `load.py` and `stats.py` do not have `repaired_rows` yet, and `design.md` does not mention the repair. Gate 2 will check the repair, the clean-up and disk space of the repaired copy, and that the check stays streaming within the 10-minute and 4 GB limits.
+- NOTE: For the design: `first_bad_row` still treats line 1 as the header, so an empty line before the header (covered by REQ-CH-031) would make it check the header as data. Fix it and add a unit test; no scenario covers it.
+- NOTE: The unit test cases listed in attempt 4 still apply: a record split into three lines, a joined row with an invalid date or an empty company number, and a complete row that starts with a comma.
+VERDICT: PASS

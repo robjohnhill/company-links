@@ -1,9 +1,9 @@
 ---
 id: 001-load-companies-house-basic-company
 title: Load Companies House basic company data into DuckDB
-status: draft
+status: approved
 owner:
-approved_by: 
+approved_by: autopilot
 supersedes:
 ---
 
@@ -79,3 +79,6 @@ A "loadable row" is a data row whose company number is not empty once surroundin
 
 ## 5. Open questions
 - None.
+
+### Decisions
+- **No schema migration (owner, Gate 1, 2026-12-23):** this feature has never been released or merged, and the only database with the earlier `load_runs` schema was a throwaway from a local test of this branch, since deleted. This feature defines the schema once, including `repaired_rows`, and has no migration requirements. Schema migrations start with the first released schema, in a later feature.
