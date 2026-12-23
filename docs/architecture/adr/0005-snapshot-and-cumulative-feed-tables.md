@@ -1,9 +1,9 @@
 ---
 id: ADR-0005
 title: Tables are the shared interface; contracts accumulate, links are derived
-status: draft
+status: approved
 owner:
-approved_by:
+approved_by: robjohnhill
 supersedes: ADR-0002
 date: 2026-12-23
 ---
