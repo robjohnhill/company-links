@@ -21,7 +21,7 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     Then the exit code is 0
     And the table "contracts" has the columns "ocid, award_id, release_id, release_date, title, buyer_name, status, award_date, value_amount, value_currency"
     And the table "contract_suppliers" has the columns "ocid, award_id, supplier_id, name, postcode, identifier_scheme, identifier_id, coh_number, name_key, postcode_key"
-    And the table "supplier_company_links" has the columns "ocid, award_id, supplier_id, company_number, method, confidence, unmatched_reason"
+    And the table "supplier_company_links" has the columns "ocid, award_id, supplier_id, company_number, method, confidence, unmatched_reason, companies_snapshot_date"
 
   @REQ-CON-002 @REQ-CON-003
   Scenario: The date range is requested from the given base URL
@@ -69,6 +69,29 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     When I load contracts from "2026-12-01" to "2026-12-01"
     Then the exit code is 0
     And the supplier row has name "Invented Ghost Ltd" and null postcode and identifiers
+
+  @REQ-CON-029 @REQ-CON-031
+  Scenario: A supplier entry with no id takes the one supplier party of the same name
+    Given a fixture search service with an award whose supplier "Invented Widgets Ltd" has no id
+    And exactly one party "Invented Widgets Ltd" has the role "supplier", with id "p1" and postcode "ZZ1 1ZZ"
+    When I load contracts from "2026-12-01" to "2026-12-01"
+    Then the supplier row has supplier_id "p1", name "Invented Widgets Ltd" and postcode "ZZ1 1ZZ"
+    And the latest "load_runs" row has suppliers_without_id 0
+
+  @REQ-CON-030 @REQ-CON-031
+  Scenario Outline: A supplier entry that cannot be given an id is stored and counted
+    Given a fixture search service with an award "a1" of release ocid "ocds-test-1" whose second supplier "Invented Widgets Ltd" has no id
+    And <parties> named "Invented Widgets Ltd" with the role "supplier"
+    When I load contracts from "2026-12-01" to "2026-12-01"
+    Then the exit code is 0
+    And "contract_suppliers" has 2 rows
+    And the second supplier row has supplier_id "ocds-test-1/a1/2", name "Invented Widgets Ltd" and null postcode and identifiers
+    And the latest "load_runs" row has suppliers_without_id 1
+
+    Examples:
+      | parties        |
+      | no party is    |
+      | two parties are |
 
   @REQ-CON-013
   Scenario Outline: The Companies House number is taken from GB-COH identifiers
@@ -186,6 +209,36 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
       | in one result, newer first                |
       | by two runs, the older release loaded last |
 
+  @smoke @REQ-CON-015
+  Scenario: A newer release loaded by a later run replaces the award
+    Given a loaded company snapshot and an award with value 100 and two linked suppliers, loaded from a release dated "2026-12-01T09:00:00Z"
+    And a fixture search service with a release of that award dated "2026-12-02T09:00:00Z" with value 200 and only the first supplier
+    When I load contracts from "2026-12-02" to "2026-12-02"
+    Then "contracts" has 1 row with value_amount 200
+    And "contract_suppliers" has 1 row, for the first supplier
+    And "supplier_company_links" has 1 row, for the first supplier
+
+  @REQ-CON-016 @REQ-CON-032 @REQ-CON-033
+  Scenario Outline: Releases are ranked by full timestamp, then by id
+    Given an award released by release "<id_a>" dated "<date_a>" with value 100
+    And the same award released by release "<id_b>" dated "<date_b>" with value 200
+    When the releases are loaded <order>
+    Then "contracts" has 1 row with value_amount 200
+
+    Examples:
+      | id_a  | date_a               | id_b  | date_b               | order                            |
+      | rel-9 | 2026-12-01T09:00:00Z | rel-1 | 2026-12-01T17:00:00Z | in one result, value 100 first   |
+      | rel-9 | 2026-12-01T09:00:00Z | rel-1 | 2026-12-01T17:00:00Z | by two runs, value 100 last      |
+      | rel-9 |                      | rel-1 | 2026-12-01T09:00:00Z | in one result, value 100 first   |
+      | rel-9 | not a date           | rel-1 | 2026-12-01T09:00:00Z | by two runs, value 100 last      |
+      | rel-9 | 2026-12-01T09:00:00Z | rel-1 |                      | by two runs, value 200 last      |
+      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | in one result, value 100 first   |
+      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | in one result, value 200 first   |
+      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | by two runs, value 100 last      |
+      | rel-1 |                      | rel-2 |                      | in one result, value 200 first   |
+
+    # "value 100 last" means the release with value 200 is received first.
+
   @REQ-CON-017 @REQ-CON-018 @REQ-CON-027
   Scenario: Awards without an identifier are rejected and counted
     Given a fixture search service with 1 good award, 1 award with no id and 1 award in a release with no ocid
@@ -209,14 +262,30 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     Then the exit code is 0
     And the latest "load_runs" row has feed "contracts" and rows 0
 
-  @REQ-CON-019
-  Scenario: Loading contracts creates missing tables and keeps data
+  @REQ-CON-019 @REQ-CON-034
+  Scenario: Loading contracts upgrades an earlier database and keeps data
     Given a database that has only the "companies" and "load_runs" tables, with a snapshot of 3 companies loaded
+    And its "load_runs" table has no "suppliers_without_id" column
     And a fixture search service with the fixture awards
     When I load contracts from "2026-12-01" to "2026-12-02"
     Then the exit code is 0
     And "companies" has 3 rows
     And "contracts" has 3 rows
+    And "load_runs" has 2 rows
+    And "load_runs" has the column "suppliers_without_id"
+
+  @REQ-CON-034
+  Scenario Outline: Other commands add the missing load_runs column
+    Given a database of the earlier schema, with 1 "load_runs" row and no "suppliers_without_id" column
+    When I run "<command>"
+    Then the exit code is 0
+    And "load_runs" has 1 row
+    And "load_runs" has the column "suppliers_without_id"
+
+    Examples:
+      | command              |
+      | links db init        |
+      | links link suppliers |
 
   @REQ-CON-019
   Scenario: Loading contracts creates the database
@@ -263,6 +332,54 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     When I load contracts from "2026-12-03" to "2026-12-03"
     Then that supplier's link has a company_number
     And "supplier_company_links" has one row for each row of "contract_suppliers"
+
+  @smoke @REQ-CON-035 @REQ-CON-036 @REQ-CON-039 @REQ-CON-040 @REQ-CON-041
+  Scenario: Links are rebuilt against a newer companies snapshot
+    Given a company snapshot dated 2026-11-01 matching none of the fixture suppliers, and the fixture awards loaded
+    And a company snapshot dated 2026-12-01 matching one of those suppliers is then loaded
+    When I run "links stats"
+    Then the output has the line "Links made against snapshot: 2026-11-01"
+    And the output has the line "links are older than the companies snapshot: run `links link suppliers`"
+    When I run "links link suppliers"
+    Then the exit code is 0
+    And the output is the line "linked 1 suppliers, unmatched 3"
+    And "supplier_company_links" has 4 rows, all with companies_snapshot_date 2026-12-01
+    When I run "links stats"
+    Then the output has the line "Links made against snapshot: 2026-12-01"
+    And the output has no line starting "links are older"
+
+  @REQ-CON-039 @REQ-CON-040 @REQ-CON-041
+  Scenario: Links made before any snapshot are reported as out of date once one is loaded
+    Given a database with only the fixture awards loaded
+    When I run "links stats"
+    Then the output has the line "Links made against snapshot: none"
+    And the output has no line starting "links are older"
+    When a company snapshot dated 2026-12-01 is loaded
+    And I run "links stats"
+    Then the output has the line "links are older than the companies snapshot: run `links link suppliers`"
+
+  @REQ-CON-037
+  Scenario: A failed re-link reports an error and changes nothing
+    Given the database file is not a DuckDB database
+    When I run "links link suppliers"
+    Then the exit code is not 0
+    And an error message is printed
+    And the database file is unchanged
+
+  @REQ-CON-038
+  Scenario: Linking suppliers with no database creates it
+    Given there is no database file
+    When I run "links link suppliers"
+    Then the exit code is 0
+    And the output is the line "linked 0 suppliers, unmatched 0"
+    And "supplier_company_links" has 0 rows
+
+  @REQ-CON-028 @REQ-CON-036
+  Scenario: Re-link output carries counts only
+    Given a loaded company snapshot and the fixture awards loaded, with one supplier linked by each method and one unmatched
+    When I run "links link suppliers"
+    Then the output is the line "linked 3 suppliers, unmatched 1"
+    And the output contains no title, name, postcode or identifier from any release
 
   @smoke @REQ-CON-026
   Scenario: Stats count contracts and link coverage

@@ -16,7 +16,7 @@ Feature: Load Companies House basic company data into DuckDB
     When I run "links db init"
     Then the exit code is 0
     And the table "companies" has the columns "company_number, name, status, category, incorporation_date, dissolution_date, postcode, sic_codes, snapshot_date, name_key, postcode_key"
-    And the table "load_runs" has the columns "feed, source_file, snapshot_date, rows, rejected_rows, repaired_rows, started_at, finished_at"
+    And the table "load_runs" has the columns "feed, source_file, snapshot_date, rows, rejected_rows, repaired_rows, started_at, finished_at, suppliers_without_id"
 
   @REQ-CH-002
   Scenario: Initialising again keeps existing data

@@ -12,3 +12,13 @@
 - NOTE: For the design: REQ-CON-020 re-links every stored supplier on each load, so the time grows with the stored history, while REQ-NFR-003 measures only 10,000 awards. Use set-based SQL. REQ-NFR-003 has only a `@manual` scenario, so no CI phase checks it.
 - NOTE: For unit tests: a refused connection, a database write failure partway through the transaction, a failure on the first page, and an award listing the same supplier `id` twice.
 VERDICT: QUESTIONS
+
+## Gate 1 attempt 2
+- BLOCKING: testability: in "Releases are ranked by full timestamp, then by id", the fifth example contradicts REQ-CON-032. Release `rel-9` is dated 2026-12-01T09:00:00Z with value 100, and `rel-1` has no `date` and value 200, loaded last. REQ-CON-032 ranks the undated release as older, so value 100 must be kept, but the scenario expects 200. Correct code would fail it, and code that passes it would let an undated release overwrite a dated one. Keep the case, as it is the only one where an undated release arrives after a dated one, but expect 100 (for example, with an expected-value column in the outline).
+- RISK: migrations: REQ-CON-034 adds the column `suppliers_without_id` to `load_runs` in existing databases. It is additive and keeps all rows, and scenarios cover all three commands, but it is this project's first schema migration.
+- RISK: privacy: supplier names, postcodes and identifiers are stored, and suppliers can be sole traders. The owner accepted this in `request.md` (answer 5) and it is recorded under "Decisions". The risk is listed because the feature still handles personal data.
+- NOTE: The attempt 1 question and its three BLOCKING findings are otherwise resolved. All five owner answers are covered by requirements and scenarios: `links link suppliers` and the stale-links warning, suppliers without an `id`, release order, the two-run replacement, and the privacy decision.
+- NOTE: Feature 001 is edited in place correctly: REQ-CH-001 and REQ-CH-021 keep their IDs, `revised:` is set in both files, and the schema scenario expects the new column. No earlier scenario still asserts the old behaviour.
+- NOTE: The REQ-CON-037 scenario uses a file that is not a DuckDB database, so it does not test rollback. Add a unit test where the re-link fails after the old links are deleted, and check that they are still there.
+- NOTE: For the design: `links stats` opens the database read-only, so it must work on a feature 001 database that has no contract tables and no `suppliers_without_id` column. The attempt 1 design and unit test notes still apply.
+VERDICT: FAIL

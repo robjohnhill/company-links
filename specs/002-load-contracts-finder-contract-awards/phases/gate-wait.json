@@ -2,18 +2,13 @@
   "gate": 1,
   "approved": false,
   "reasons": [
-    "spec lint: 1 problem(s)",
-    "Spec Critic verdict QUESTIONS",
-    "risk critic: Gate 1: privacy: awarded suppliers can be sole traders, so the supplier names and postcodes stored here can be personal data under UK GDPR. The request asks for these fields, the source is public, street addresses and contact points are excluded, and output is counts only (REQ-CON-026, REQ-CON-028), but a human should accept storing them."
+    "Spec Critic verdict FAIL",
+    "risk critic: Gate 1: migrations: REQ-CON-034 adds the column `suppliers_without_id` to `load_runs` in existing databases. It is additive and keeps all rows, and scenarios cover all three commands, but it is this project's first schema migration.",
+    "risk critic: Gate 1: privacy: supplier names, postcodes and identifiers are stored, and suppliers can be sole traders. The owner accepted this in `request.md` (answer 5) and it is recorded under \"Decisions\". The risk is listed because the feature still handles personal data."
   ],
   "questions": [
-    "Should `links load companies` also re-link the stored suppliers? As written (REQ-CON-020), links change only on the next `links load contracts`. After a new monthly snapshot, `links stats` would then show out-of-date coverage, and a link could point to a company no longer in `companies`. Suggested default: yes, re-link in the same transaction as the snapshot load, so links always match `companies`. This would change feature 001's load, so its requirements and scenarios would need editing in place, and the time would count towards REQ-NFR-001. (Open question 1.)",
-    "(blocking) behaviour: REQ-CON-011 stores one row per distinct supplier `id`, but nothing says what happens to a `suppliers[]` entry with no `id`. It could be dropped silently, merged with others or fail the load, and the supplier and coverage counts would differ. Specify the outcome (for example, store it under a stated generated id using its `name`, or leave it out and count it visibly) and add a scenario.",
-    "(blocking) behaviour: REQ-CON-015 and REQ-CON-016 choose between releases by date, but do not cover a release whose `date` is missing or unreadable (REQ-CON-010 stores null for it), or two releases in one result with the same date and different content. The stored award would then depend on the implementation. State the rule for both cases, state that the full timestamp is compared rather than the day only, and add a scenario for a missing date.",
-    "(blocking) testability: no scenario tests that a later run replaces a stored award (REQ-CON-015). The re-run scenario loads identical data, and the only two-run example under REQ-CON-016 loads the older release last, so code that skips every award already stored would pass both. Add a two-run case where the newer release is loaded last, with a changed value and one supplier removed, and check that the old supplier row and its link are gone."
+    "(blocking) testability: in \"Releases are ranked by full timestamp, then by id\", the fifth example contradicts REQ-CON-032. Release `rel-9` is dated 2026-12-01T09:00:00Z with value 100, and `rel-1` has no `date` and value 200, loaded last. REQ-CON-032 ranks the undated release as older, so value 100 must be kept, but the scenario expects 200. Correct code would fail it, and code that passes it would let an undated release overwrite a dated one. Keep the case, as it is the only one where an undated release arrives after a dated one, but expect 100 (for example, with an expected-value column in the outline)."
   ],
   "risky": true,
-  "lint": [
-    "specs/001-load-companies-house-basic-company/phases/spec-gap-T14.md:1: FM001 missing or unterminated front-matter"
-  ]
+  "lint": []
 }
