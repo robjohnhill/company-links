@@ -29,7 +29,12 @@
       "run": "spec-critic:GATE1",
       "usd": 0.3412,
       "at": "2026-12-23T22:32:25Z"
+    },
+    {
+      "run": "architect:P2",
+      "usd": 0.7072,
+      "at": "2026-12-23T22:35:36Z"
     }
   ],
-  "total_usd": 2.4181
+  "total_usd": 3.1253
 }
