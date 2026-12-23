@@ -1,7 +1,7 @@
 {
   "_comment": "Written by scripts/factory_sync.py. Managed files must match these hashes (scripts/factory_conformance.py, REQ-UNI-003).",
   "factory": "https://github.com/robjohnhill/software-factory",
-  "version": "cb971f6992e615facea3570e4e16758ff10dae5f",
+  "version": "309912fc510cabfda69a0e67aa02568b0ce939f8",
   "files": {
     ".claude/agents/analyst.md": "245004c9f3e49f6a45bcafd07c111a231ec28bb16603a399ebc19d7a73003531",
     ".claude/agents/architect.md": "d113837241697e4176a66ff65ea6d5638f247f4b1d3394c3de49f1b1b086ca50",
@@ -38,7 +38,7 @@
     "scripts/release_notes.py": "dd52a2f8b99bdb9891d088a9cca4d6e5403c7b7c93823f24bfd1a35ead5bea30",
     "scripts/release_report.py": "b692a5e527b47c579887abdb1cdc7e9ec5ca723f5067b0f8ec0bf572bf49e293",
     "scripts/risk_check.py": "cd323995096d17d67c86dfc80efbd24e00424b174eea360af854c3dee5f45fea",
-    "scripts/spec_lint.py": "cfda67476c1b98a0ab230aa4818586db58d29e2c51be3e80643a03547b480ec2",
+    "scripts/spec_lint.py": "3dbe08ee0560a736bdea6e6dcae0b0b953e34f0b219a0bfedbf2ebc7f51a973c",
     "scripts/traceability.py": "a501e4ea3e82704d094b89f3092ba36116421733f8a22467111b3c0dad8e9841",
     "templates/acceptance.feature": "a03e921b31b804b96c60b8761bd83609c4750fe1af88f85393b9a126ce549e80",
     "templates/adr.md": "846fa3737b5a027b158cf89cc0b9b654822c5a82a4fee793203c590246f7976e",
