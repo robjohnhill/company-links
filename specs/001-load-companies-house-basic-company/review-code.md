@@ -73,3 +73,46 @@ No other defects found:
 - **Script-first (REQ-SCR-012):** the three new scripts exist, are tested and have rows in `docs/scripts.md`.
 
 VERDICT: PASS
+
+## Attempt 3
+
+Checked: the diff `main...HEAD` (at `457c540`), concentrating on T14 (`6e95680`): split-record repair and empty lines.
+Unit tests 116/116, lint clean, acceptance 84/84 (1 `@manual` skipped).
+
+Extra checks (counts only for the real file; everything else synthetic):
+- **Real snapshot:** `scripts/measure_load.py` on `BasicCompanyDataAsOneFile-2026-12-23.zip`, the file that failed
+  before, loaded 5,701,004 rows, rejected 0 and repaired 1, in 76.1 s with a 2,291 MB peak. A separate count with
+  Python's `csv` agrees: 5,701,003 complete data rows plus one 52 + 4 field split. The 5,701,006 records in
+  `request.md` also count the header and both halves.
+- **Limits (REQ-NFR-001, REQ-NFR-002):** 5.5 million synthetic rows took 93.7 s and 2,241 MB as a zip, and 134.0 s and
+  2,287 MB as a plain CSV with one late split (the two-pass case).
+- **Repair (REQ-CH-030, REQ-CH-031):** 400 random small files (CSV and zip, LF and CRLF, splits at any field, empty
+  lines, quoted line breaks, empty names) all gave the expected numbers, names and repaired count.
+
+Findings:
+
+- NON-BLOCKING: `src/links/companies/snapshot.py:72` (REQ-CH-031, REQ-CH-028): a file that mixes LF and CRLF passes the
+  row check, but DuckDB's strict reader then rejects it.
+  - **Reproduced, CSV and zip:** a stray LF empty line in a CRLF file (and the reverse), or one row ending in LF in a
+    CRLF file, gives `error: load companies failed (InvalidInputException)`, with no line number.
+  - **Why not blocking:** design 4.3 describes the dialect as LF or CRLF and does not cover a mixture, no data is
+    changed, and the real file loads. A split whose inner break differs from the file's line ending is repaired.
+  - **Follow-up:** REQ-CH-031 read literally covers the stray empty line, so the spec should say whether mixed endings
+    are supported. If so, normalise row endings in the copy; if not, report the line and a clear cause.
+- NON-BLOCKING: `specs/001-load-companies-house-basic-company/traceability.md:10` (REQ-CH-004; also the REQ-CH-010 and
+  REQ-CH-029 rows): the generated table lists untracked `__pycache__/*.pyc` files as tests. The fix belongs in the
+  factory's `scripts/traceability.py`.
+
+Earlier findings, all resolved:
+- An empty line before the header now loads (`src/links/companies/diagnose.py:72`), with tests through DuckDB.
+- The duplicated `csv` error mapping is gone: header and rows share `check_rows` and one field limit.
+- The `diagnose.py` docstring is correct, and design 4.3 step 5 now lists `parallel=false`.
+
+No other defects found:
+- **Design drift:** none in components, signatures, schema, messages or connection settings; the old functions are removed.
+- **Traceability:** every code commit cites REQ-IDs, and the files changed by T14 and T15 match their `Files:` lists.
+- **Unit tests:** every dev task has tests that check behaviour, and T14 covers each case in design 4.6.
+- **Safety:** row content does not reach error messages, the source file is only read, and temporary copies are removed.
+- **Script-first (REQ-SCR-012):** the three new scripts exist, are tested and have rows in `docs/scripts.md`.
+
+VERDICT: PASS
