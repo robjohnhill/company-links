@@ -430,12 +430,15 @@ class Driver:
 
         with ThreadPoolExecutor(max_workers=max(len(todo), 1)) as ex:
             results = list(ex.map(run, todo))          # preserves task order
+        gaps = []
         for t, wt, br, res in results:
             gap = spec_gap(res.text)
-            if gap:
+            if gap:  # keep the other tasks' finished work; stop after merging them
                 (self.d / "phases" / f"spec-gap-{t['id']}.md").write_text(res.text.strip() + "\n")
-                raise Stop(EXIT_STOP, "P4P5", f"{t['id']} reported a SPEC GAP: {gap[:200]}",
-                           f"Full report: {self.rel}/phases/spec-gap-{t['id']}.md\n\n" + res.text[-2000:])
+                gaps.append((t, gap, res))
+                self.git("worktree", "remove", "--force", str(wt), check=False)
+                self.git("branch", "-D", br, check=False)
+                continue
             self.commit(f"feat({self.d.name}): {t['id']} {t['title']}", cwd=wt, everything=True)
             r = subprocess.run(["git", "-C", str(self.root), "merge", "--no-ff", "-q", br, "-m",
                                 f"merge {t['id']}"], capture_output=True, text=True)
@@ -446,6 +449,11 @@ class Driver:
             self.commit(f"chore({self.d.name}): tick {t['id']}")
             self.git("worktree", "remove", "--force", str(wt), check=False)
             self.git("branch", "-D", br, check=False)
+        if gaps:
+            self.commit(f"docs(spec): {self.d.name} spec gap reports")
+            t, gap, res = gaps[0]
+            raise Stop(EXIT_STOP, "P4P5", f"{t['id']} reported a SPEC GAP: {gap[:200]}",
+                       f"Full report: {self.rel}/phases/spec-gap-{t['id']}.md\n\n" + res.text[-2000:])
 
     def run_checks(self) -> dict[str, tuple[int, str]]:
         def one(c):
