@@ -31,3 +31,16 @@ VERDICT: FAIL
 - NOTE: For the design: nothing says which entry is kept when one release lists the same award `id` twice. Choose a fixed rule, so that the load neither fails nor depends on processing order.
 - NOTE: The design and unit test notes from attempts 1 and 2 still apply, in particular the `links.next` loop guard, redirects to another origin, `links stats` on a feature 001 database, and a unit test for re-link rollback.
 VERDICT: PASS
+
+## Gate 2 attempt 1
+- RISK: migrations: `init_schema` adds `load_runs.suppliers_without_id` to existing databases, including the owner's real one. It is the project's first migration. It is one additive, idempotent `ALTER TABLE` that keeps all rows, and unit and acceptance tests are specified. The owner accepted this at Gate 1.
+- RISK: privacy: supplier names, postcodes and identifiers are stored and accumulate across loads, and suppliers can be sole traders. The design keeps only the listed fields, prints counts only and never prints response content or exception text. The owner accepted this at Gate 1.
+- NOTE: Every requirement maps to a component, and the interfaces in 4.1 to 4.7 are precise enough to test. The Gate 1 design notes are handled: timeout, repeated `links.next`, redirects, `Retry-After` as a date, several `GB-COH` entries, repeated award ids, stats on a feature 001 database, and re-link rollback.
+- NOTE: The design fits the existing code. `companies/load.py` names its columns when inserting into `load_runs`, so the added last column does not break it. That also means the previous release can still load companies into an upgraded database. After such a rollback its `links stats` could show a contracts run's rejected count, because it reads the latest run of any feed. The design does not describe rollback; one sentence would help.
+- NOTE: A date-only release `date` counts as unreadable (4.3), so such releases rank by `id`, not by day. The scenario "The latest release of an award wins" gives only days: its step definitions must write full timestamps (for example `2026-12-01T09:00:00Z`), or the test would check the id rule instead. On the first real run, check how many stored awards have a null `release_date`.
+- NOTE: By the general rule in 4.3, a `links` value that is not an object is treated as absent, which would end paging early and report an incomplete result as a success. Failing with `response is not a release package` would be safer, as is already done for a `links.next` that is not a string.
+- NOTE: `value_amount`: apply the 10^16 limit after rounding as well. 9999999999999999.995 is under the limit but rounds up to a value that does not fit DECIMAL(18,2), which would fail the whole load.
+- NOTE: The same-origin check includes the scheme. If the real service returns `http://` URLs in `links.next`, every multi-page load fails, though safely and with a clear message. Check this on the first real run.
+- NOTE: Feature 001's `design.md` still describes `load_runs` without the new column, says stats read the latest run of any feed, and cites ADR-0002, now superseded. Its requirements and scenarios are correct.
+- NOTE: `scripts/refresh_companies.sh` changes, so check `tests/test_refresh_companies.py` too; it is not in the list of existing tests that must change.
+VERDICT: PASS

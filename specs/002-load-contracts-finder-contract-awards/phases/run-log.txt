@@ -21,3 +21,6 @@
 - 2026-12-23T22:32:55+00:00 P1 Requirements spec: PASS
 - 2026-12-23T22:32:55+00:00 P2: start architect, cap 20.00
 - 2026-12-23T22:35:36+00:00 P2: architect ok cost 0.71
+- 2026-12-23T22:35:36+00:00 next: GATE2
+- 2026-12-23T22:35:36+00:00 GATE2: start spec-critic (opus), cap 19.29
+- 2026-12-23T22:36:44+00:00 GATE2: spec-critic ok cost 0.81
