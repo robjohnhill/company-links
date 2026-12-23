@@ -25,3 +25,23 @@ Reviewed at `f9e94dd` against `main`.
 - NON-BLOCKING: `traceability.md:8`, `:16` (REQ-CON-002, REQ-CON-010): compiled `__pycache__/*.pyc` files are listed as tests. Coverage is unaffected; the fix belongs in the software-factory repo.
 
 VERDICT: PASS
+
+## Attempt 2
+
+Reviewed at `8cdb1e7`, after the feature was reopened for postcodes in street addresses (T14 to T16). The review covers the change since `8e09c1c`, plus a re-run of both full suites. Attempt 1 covers the rest, whose code and tests are unchanged.
+
+**Evidence**
+- Unit suite re-run: 222 tests pass. Acceptance suite re-run (both features): 169 scenarios pass, 0 fail; 2 are skipped, both `@manual`. No step is undefined or pending. This matches the P5 summary.
+- `traceability.md`: no `**none**` rows. REQ-CON-042 and REQ-CON-043 each have executing scenarios and unit tests.
+- 24 single faults were put into scratch copies: 18 in the postcode extraction, 4 in the new count, 1 in `serve_awards.py` and 1 in the reload of an equally ranked release. Each was run against the unit tests of the affected modules, and all but the last also against this feature's scenarios (without the retry ones). The unit tests caught 21, and the scenarios also caught 10 of those. The 3 that passed are the first two findings below. An unmodified control copy passed.
+- The reload fault matters because stored awards gain street postcodes only by being loaded again (design section 5). `tests/test_contracts_load.py:110` catches it.
+- The new steps use only the CLI, the local fixture service and the DuckDB tables. They compare exact values, and an empty expected cell is checked as null. The output check also looks for the postcodes inside the street addresses, and first requires a successful command that printed something.
+- The new `@smoke` scenario is safe in production: temporary directory, synthetic data, and requests only to 127.0.0.1.
+- REQ-NFR-003 measured again, now with postcodes only in the street address: 10,000 awards against 5.5 million synthetic companies took 19.5 s with a 229 MB peak (limits 120 s and 4 GB). The database was on a memory-backed file system, not an SSD, so the `@manual` scenario still has to be run on disk.
+
+**Findings**
+- NON-BLOCKING: `tests/test_contracts_parse.py:210` (REQ-CON-042, design 4.3): no test has a non-ASCII letter or digit inside a postcode. Two faults pass both suites: compiling the pattern with `re.IGNORECASE`, which the design rules out for this reason, and matching digits with `\d`. Suggested: expect null for `ZZ1 1Z\u017f` and `ZZ\u0663 1ZZ`.
+- NON-BLOCKING: `tests/test_stats.py:144`, `acceptance.feature:107` (REQ-CON-043): every counted supplier has a different postcode. Counting distinct postcodes instead of supplier rows passes both suites, but would give too low a count on real data. Suggested: give two suppliers the same postcode.
+- NON-BLOCKING: the eight findings of attempt 1 are still open (REQ-CON-002, 004, 005, 008, 010, 011, 018, 024, 026, 041). This change did not touch the tests they name.
+
+VERDICT: PASS

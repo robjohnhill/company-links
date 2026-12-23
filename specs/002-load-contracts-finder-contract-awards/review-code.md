@@ -49,3 +49,47 @@ No other defects found:
 - **Script-first (REQ-SCR-012):** the new and changed scripts exist, are tested and have rows in `docs/scripts.md`.
 
 VERDICT: PASS
+
+## Attempt 2
+
+Checked: the changes since attempt 1 (`f9e94dd..8cdb1e7`): T14 (`7809ee1`) and T16 (`71ddbf8`) in full, and the T15 commit
+(`bb67a12`) for its files and REQ-IDs only. The rest of feature 002's code is unchanged since attempt 1; the load, link and
+fetch modules were re-read. Unit tests 222/222, lint clean, acceptance 169/169 (2 `@manual` skipped), factory conformance
+clean.
+
+Extra checks (synthetic data only):
+- **Limits (REQ-NFR-003):** `scripts/measure_contracts.py` with 10,000 awards against 5.5 million companies, postcodes now
+  only in `streetAddress`, took 23.6 s with a 238 MB peak. The database was on a memory-backed `/tmp`, so the `@manual`
+  scenario still has to be run on an SSD before release.
+- **Street postcodes (REQ-CON-042):** 13 further addresses (several postcodes, digits just before or after, line breaks, a
+  lone surrogate) gave the postcode the requirement asks for, and each one found also gave a `postcode_key`. A
+  3-million-character address took 0.09 s, so the pattern does not backtrack badly.
+
+Findings (none blocking):
+
+- NON-BLOCKING: `scripts/serve_awards.py:11` (REQ-CON-042): the edited docstring line was not re-wrapped and is about 115
+  characters long, unlike the rest of the file.
+- NON-BLOCKING: `src/links/contracts/parse.py:107` (`_text`; REQ-CON-008, REQ-CON-010): still open from attempt 1. One
+  title or supplier name holding a lone UTF-16 surrogate makes the whole load fail. Suggested fix: replace lone surrogates
+  in `_text`, with a parsing test.
+- NON-BLOCKING: `src/links/loaders/contracts_finder.py:83` (REQ-CON-008): still open from attempt 1. A number with an
+  exponent beyond `Decimal`'s range is reported as `load contracts failed (InvalidOperation)` instead of
+  `response is not a release package`. Suggested fix: also catch `ArithmeticError`.
+- NON-BLOCKING: `src/links/contracts/link.py:99` and `src/links/contracts/load.py:61` (REQ-CON-008, REQ-CON-037): still open
+  from attempt 1. The transaction and close sequence is written out twice.
+- NON-BLOCKING: `specs/002-load-contracts-finder-contract-awards/traceability.md:8` (REQ-CON-002; also the REQ-CON-010 row):
+  still open from attempt 1. The generated table lists untracked `.pyc` files as tests; the fix belongs in the factory's
+  `scripts/traceability.py`.
+
+No other defects found in the change:
+- **REQ-CON-042:** the pattern is the one in design 4.3, the last match is taken as written, and a `postalCode` that is
+  present wins. The street address is not held in `Supplier`, stored or printed.
+- **REQ-CON-043:** the line, its position and its count match design 4.6; null and empty postcodes are not counted.
+- **Design drift:** none. `serve_awards.py` gives addresses in the form design section 8 specifies.
+- **Traceability and files:** all three task commits cite REQ-IDs and stay within their tasks' `Files:` lists. The other code
+  changes are the factory sync (`83ed6fe`), whose managed files pass the conformance check.
+- **Unit tests:** T14 and T16 have tests that check behaviour, including the street postcode cases in design 4.8.
+- **Script-first (REQ-SCR-012):** no new manual operation. Reloading ranges already loaded uses the existing
+  `scripts/refresh_contracts.sh`, and the `docs/scripts.md` rows are still accurate.
+
+VERDICT: PASS
