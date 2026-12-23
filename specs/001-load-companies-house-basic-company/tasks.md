@@ -79,7 +79,7 @@ Follow design 4.5.
 
 - [ ] **T14: Repair a record split across two lines** `REQ-CH-030` `REQ-CH-031` `REQ-CH-017`
   - Track: dev
-  - Files: src/links/companies/diagnose.py, src/links/companies/load.py, tests/test_load.py, tests/test_diagnose.py
+  - Files: src/links/companies/diagnose.py, src/links/companies/load.py, src/links/companies/snapshot.py, src/links/db.py, src/links/stats.py, src/links/__main__.py, scripts/measure_load.py, tests/test_load.py, tests/test_diagnose.py, tests/test_snapshot.py, tests/test_db.py, tests/test_stats.py, tests/test_cli.py, tests/test_measure_load.py
   - Depends on: T9
   - Done when: a record split by a line break between fields is joined and loaded when the join gives the header's field count, counted as repaired in `load_runs` and `links stats`; empty lines are ignored; any other bad row still fails; unit tests cover each case; lint clean
 
