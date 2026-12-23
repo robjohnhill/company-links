@@ -48,7 +48,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Done when: `load_contracts` follows design 4.4, with batched inserts and the database closed while fetching; unit tests use a local fixture server or a patched `fetch_releases` and cover the load cases in design 4.8, replacement without duplicates, an empty result and the `load_runs` values; lint clean
   - Flags: complex
 
-- [ ] **T6: CLI: `load contracts` and `link suppliers`** `REQ-CON-003` `REQ-CON-008` `REQ-CON-009` `REQ-CON-027` `REQ-CON-028` `REQ-CON-035` `REQ-CON-036` `REQ-CON-037`
+- [x] **T6: CLI: `load contracts` and `link suppliers`** `REQ-CON-003` `REQ-CON-008` `REQ-CON-009` `REQ-CON-027` `REQ-CON-028` `REQ-CON-035` `REQ-CON-036` `REQ-CON-037`
   - Track: dev
   - Files: src/links/__main__.py, tests/test_cli_contracts.py
   - Depends on: none
