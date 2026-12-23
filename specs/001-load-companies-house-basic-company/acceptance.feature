@@ -15,7 +15,7 @@ Feature: Load Companies House basic company data into DuckDB
     When I run "links db init"
     Then the exit code is 0
     And the table "companies" has the columns "company_number, name, status, category, incorporation_date, dissolution_date, postcode, sic_codes, snapshot_date, name_key, postcode_key"
-    And the table "load_runs" has the columns "feed, source_file, snapshot_date, rows, started_at, finished_at"
+    And the table "load_runs" has the columns "feed, source_file, snapshot_date, rows, rejected_rows, started_at, finished_at"
 
   @REQ-CH-002
   Scenario: Initialising again keeps existing data
@@ -151,6 +151,7 @@ Feature: Load Companies House basic company data into DuckDB
     When I load the same snapshot file again
     Then "load_runs" has 2 rows
     And each row has feed "companies", the snapshot file name, snapshot_date 2026-12-01 and rows 3
+    And each row has rejected_rows 0
     And each row has a started_at that is not after its finished_at
 
   @REQ-CH-017
@@ -163,13 +164,18 @@ Feature: Load Companies House basic company data into DuckDB
     And "load_runs" has 1 row
 
     Examples:
-      | problem                            |
-      | does not exist                     |
-      | has no date in its name            |
-      | has no CompanyNumber column        |
-      | has IncorporationDate "31/02/2001" |
+      | problem                                    |
+      | does not exist                             |
+      | has no date in its name                    |
+      | is a corrupt zip                           |
+      | is a zip with no CSV                       |
+      | has no CompanyNumber column                |
+      | has IncorporationDate "31/02/2001"         |
+      | has a last row with too few fields         |
+      | has a last row with too many fields        |
+      | is cut off inside a quoted field           |
 
-  @REQ-CH-018 @REQ-CH-019
+  @REQ-CH-018
   Scenario Outline: Company names get a matching key
     Given an initialised database
     And a snapshot with a company named "<name>"
@@ -177,12 +183,38 @@ Feature: Load Companies House basic company data into DuckDB
     Then its name_key is "<key>"
 
     Examples:
-      | name                                             | key                    |
-      | The Invented Widget Company Limited              | INVENTED WIDGET COMPANY LTD |
-      | INVENTED  WIDGETS (THEALE) LTD.                  | INVENTED WIDGETS THEALE LTD |
-      | Invented Widgets Public Limited Company          | INVENTED WIDGETS PLC   |
-      | INVENTED WIDGETS P.L.C.                          | INVENTED WIDGETS PLC   |
-      | Invented Partners Limited Liability Partnership  | INVENTED PARTNERS LLP  |
+      | name                                | key                         |
+      | The Invented Widget Company Limited | INVENTED WIDGET COMPANY LTD |
+      | INVENTED  WIDGETS (THEALE) LTD.     | INVENTED WIDGETS THEALE LTD |
+      | Invented & Sons Limited             | INVENTED AND SONS LTD       |
+
+  @REQ-CH-019
+  Scenario Outline: Legal suffixes are standardised only at the end of a name
+    Given an initialised database
+    And a snapshot with a company named "<name>"
+    When I load the snapshot file
+    Then its name_key is "<key>"
+
+    Examples:
+      | name                                                       | key                   |
+      | Invented Widgets Limited                                   | INVENTED WIDGETS LTD  |
+      | Invented Widgets Ltd                                       | INVENTED WIDGETS LTD  |
+      | Teclynnau Dychmygol Cyfyngedig                             | TECLYNNAU DYCHMYGOL LTD |
+      | Teclynnau Dychmygol Cyf.                                   | TECLYNNAU DYCHMYGOL LTD |
+      | Invented Widgets Public Limited Company                    | INVENTED WIDGETS PLC  |
+      | INVENTED WIDGETS P.L.C.                                    | INVENTED WIDGETS PLC  |
+      | Teclynnau Dychmygol Cwmni Cyfyngedig Cyhoeddus             | TECLYNNAU DYCHMYGOL PLC |
+      | Teclynnau Dychmygol CCC                                    | TECLYNNAU DYCHMYGOL PLC |
+      | Invented Partners Limited Liability Partnership            | INVENTED PARTNERS LLP |
+      | Invented Partners LLP                                      | INVENTED PARTNERS LLP |
+      | Partneriaid Dychmygol Partneriaeth Atebolrwydd Cyfyngedig  | PARTNERIAID DYCHMYGOL LLP |
+      | Partneriaid Dychmygol PAC                                  | PARTNERIAID DYCHMYGOL LLP |
+      | Invented Garden Community Interest Company                 | INVENTED GARDEN CIC   |
+      | Invented Garden C.I.C.                                     | INVENTED GARDEN CIC   |
+      | Invented Fund Limited Partnership                          | INVENTED FUND LP      |
+      | Invented Fund LP                                           | INVENTED FUND LP      |
+      | Limited Editions Invented Group                            | LIMITED EDITIONS INVENTED GROUP |
+      | Cyf Invented Trading                                       | CYF INVENTED TRADING  |
 
   @REQ-CH-020
   Scenario Outline: Postcodes get a matching key
@@ -197,6 +229,29 @@ Feature: Load Companies House basic company data into DuckDB
       | ZZ1   1ZZ | ZZ1 1ZZ  |
       | zz9z 9zz  | ZZ9Z 9ZZ |
 
+  @REQ-CH-023
+  Scenario Outline: A value that is not a UK postcode has no matching key
+    Given an initialised database
+    And a snapshot with a company with postcode "<postcode>"
+    When I load the snapshot file
+    Then the exit code is 0
+    And its postcode_key is null
+    And its postcode is "<postcode>"
+
+    Examples:
+      | postcode     |
+      | 99999        |
+      | ZZ1          |
+      | INVENTEDLAND |
+
+  @REQ-CH-023
+  Scenario: An empty postcode has no matching key
+    Given an initialised database
+    And a snapshot with a company with postcode ""
+    When I load the snapshot file
+    Then the exit code is 0
+    And its postcode_key is null
+
   @smoke @REQ-CH-021
   Scenario: Stats print counts only
     Given a database with a snapshot dated 2026-12-01 loaded containing:
@@ -209,7 +264,66 @@ Feature: Load Companies House basic company data into DuckDB
     And the output has the line "Active: 2"
     And the output has the line "Liquidation: 1"
     And the output has the line "Latest snapshot: 2026-12-01"
+    And the output has the line "Rejected rows: 0"
     And the output contains no company name, number or postcode from the snapshot
+
+  @REQ-CH-022
+  Scenario: An older snapshot is refused
+    Given a database with the snapshot dated 2026-12-01 of 3 companies loaded
+    And a snapshot file dated 2026-11-01 of companies "TS000008" and "TS000009"
+    When I load the snapshot file
+    Then the exit code is not 0
+    And an error message is printed
+    And "companies" is unchanged
+    And "load_runs" has 1 row
+
+  @REQ-CH-024
+  Scenario: Loading creates the database and schema
+    Given there is no database file
+    And a snapshot file dated 2026-12-01 of companies "TS000001" and "TS000002"
+    When I load the snapshot file
+    Then the exit code is 0
+    And "companies" has 2 rows
+    And "load_runs" has 1 row
+
+  @REQ-CH-025
+  Scenario Outline: Stats with nothing loaded
+    Given <database>
+    When I run "links stats"
+    Then the exit code is 0
+    And the output has the line "no snapshot loaded"
+
+    Examples:
+      | database                |
+      | there is no database file |
+      | an empty database file  |
+      | an initialised database |
+
+  @REQ-CH-026 @REQ-CH-009 @REQ-CH-016 @REQ-CH-021
+  Scenario: Rows without a company number are rejected and counted
+    Given an initialised database
+    And a snapshot file dated 2026-12-01 with companies:
+      | CompanyName    | CompanyNumber | CompanyStatus |
+      | ALPHA TEST LTD | TS000001      | Active        |
+      | BETA TEST LTD  |               | Active        |
+      | GAMMA TEST LTD |               | Active        |
+    When I load the snapshot file
+    Then the exit code is 0
+    And "companies" holds only the company number "TS000001"
+    And the latest "load_runs" row has rows 1 and rejected_rows 2
+    When I run "links stats"
+    Then the output has the line "Active: 1"
+    And the output has the line "Rejected rows: 2"
+
+  @REQ-CH-027
+  Scenario: A duplicate company number fails the load
+    Given a database with the snapshot dated 2026-11-01 of 3 companies loaded
+    And a snapshot file dated 2026-12-01 of companies "1234" and "00001234"
+    When I load the snapshot file
+    Then the exit code is not 0
+    And the error message names "00001234"
+    And "companies" is unchanged
+    And "load_runs" has 1 row
 
   @manual @REQ-NFR-001 @REQ-NFR-002
   Scenario: A full snapshot loads in time and in bounded memory

@@ -2,15 +2,11 @@
   "gate": 1,
   "approved": false,
   "reasons": [
-    "Spec Critic verdict QUESTIONS"
+    "Spec Critic verdict FAIL"
   ],
   "questions": [
-    "What should `links load companies` do when the file is **older** than the snapshot already in `companies`: refuse it, or replace the table anyway? The request covers only same and newer. Suggested default: refuse with an error and a non-zero exit, leaving both tables unchanged, so a mistyped path cannot silently roll the data back. (Open question 1.)",
-    "Which \"similar suffixes\" should `name_key` standardise besides Limited, PLC and LLP? The request asks for them but REQ-CH-019 covers only the three named. Candidates: CYFYNGEDIG/CYF, CCC (Welsh PLC), PAC (Welsh LLP), COMMUNITY INTEREST COMPANY/CIC, LIMITED PARTNERSHIP/LP. For Welsh forms, should they map to the English suffix (LTD, PLC, LLP) or keep their own? And should \"&\" become \"AND\"? As written, \"A & B LTD\" gives `A B LTD` and \"A AND B LTD\" gives `A AND B LTD`, so they do not match. (Open question 2.)",
-    "What should `postcode_key` hold for a value that is not in UK format (overseas, partial or empty): null, or the upper-cased value? Suggested default: null, so later features never match on a malformed key; the original stays in `postcode`. (Open question 3.)",
-    "(blocking) behaviour: nothing says what `links load companies` and `links stats` do when the database or schema does not exist, or what `links stats` prints when no snapshot is loaded. Every load scenario starts from \"an initialised database\", so a first run without `db init` is unspecified. Add the requirement (create the schema automatically, or a clear error and non-zero exit; and the empty-stats output) and a scenario for each case.",
-    "(blocking) safety: REQ-CH-017 protects the existing data only for four listed causes. It omits a corrupt zip, a zip with no CSV, a malformed or truncated CSV row, and a load that fails partway (for example disk full). Because a load replaces the whole table, state that **any** failed load leaves `companies` and `load_runs` unchanged, and add scenarios for at least a corrupt zip, a zip with no CSV and a malformed row.",
-    "(blocking) behaviour: REQ-CH-009 stores one row per CSV data row, but the request wants companies keyed by company number. The spec does not say what happens when a file has an empty company number, or two rows with the same number after normalisation (for example `1234` and `00001234`). Specify the outcome (for example, fail the load under REQ-CH-017) and add a scenario."
+    "(blocking) safety: a snapshot with no loadable rows (header only, or every row rejected) succeeds as written and empties `companies` (open question 1). This does not need the maintainer: the source holds every live UK company, so zero rows can only mean a bad file, and clarifications 5 and 6 already say a bad file fails the load and leaves the tables unchanged. Add this case to REQ-CH-017, add rows for a header-only file and an all-rejected file to its scenario outline, limit REQ-CH-026 to loads with at least one loadable row, and close the open question.",
+    "(blocking) behaviour: REQ-CH-018 replaces \"&\" with \"AND\" without saying that it becomes a separate word. Read literally, \"A&B LTD\" gives `AANDB LTD` while \"A & B LTD\" and \"A AND B LTD\" give `A AND B LTD`, so the same name gets different keys. State that \"&\" becomes the word AND with a space on each side (repeated spaces are already collapsed), and add an example with no spaces around \"&\", such as \"Invented&Sons Limited\" -> `INVENTED AND SONS LTD`."
   ],
   "risky": false,
   "lint": []
