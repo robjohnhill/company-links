@@ -6,9 +6,10 @@ another's module.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -18,6 +19,9 @@ from links.errors import LinksError
 
 DEFAULT_BASE_URL = "https://download.companieshouse.gov.uk"
 CONTRACTS_BASE_URL = "https://www.contractsfinder.service.gov.uk"
+API_BASE_URL = "https://api.company-information.service.gov.uk"
+KEY_VARIABLE = "COMPANIES_HOUSE_API_KEY"
+MAX_AGE_LIMIT = 36500  # days; larger values mean this
 
 
 def _db_init(args: argparse.Namespace) -> None:
@@ -85,6 +89,64 @@ def _load_contracts(args: argparse.Namespace) -> None:
     print(f"loaded {awards} awards, {suppliers} suppliers, rejected {rejected} awards")
 
 
+def _max_age(value: str) -> int:
+    if not re.fullmatch(r"[0-9]+", value):
+        raise LinksError("--max-age is not a whole number of days")
+    digits = value.lstrip("0")
+    # The length test keeps int() away from arbitrarily long input.
+    return MAX_AGE_LIMIT if len(digits) > 5 else min(int(digits or 0), MAX_AGE_LIMIT)
+
+
+def _api(args: argparse.Namespace):
+    """The API client and response cache of a load.
+
+    All input is checked here, before the database is opened or a request is sent.
+    """
+    from links.loaders.companies_house_api import Client, check_base_url
+
+    base_url = check_base_url(args.base_url)
+    max_age = _max_age(args.max_age)
+    key = os.environ.get(KEY_VARIABLE)
+    if not key:
+        raise LinksError(f"{KEY_VARIABLE} is not set")
+
+    from links.disqualified.cache import ResponseCache
+
+    started_at = datetime.now(timezone.utc).replace(tzinfo=None)  # naive UTC
+    return (Client(base_url, key),
+            ResponseCache(raw_dir(), base_url, max_age, started_at))
+
+
+def _load_officers(args: argparse.Namespace) -> None:
+    client, cache = _api(args)
+
+    from links.disqualified.load_officers import load_officers
+
+    officers, companies, not_found = load_officers(db_path(args.db), client, cache)
+    print(f"loaded {officers} officers for {companies} companies, "
+          f"not found {not_found}")
+
+
+def _load_disqualifications(args: argparse.Namespace) -> None:
+    client, cache = _api(args)
+
+    from links.disqualified.load_disqualifications import load_disqualifications
+
+    searched, found, matches, truncated, not_found = load_disqualifications(
+        db_path(args.db), client, cache)
+    print(f"searched {searched} names, found {found} disqualified officers, "
+          f"possible matches {matches}, truncated searches {truncated}, "
+          f"not found {not_found}")
+
+
+def _report_disqualified(args: argparse.Namespace) -> None:
+    from links.disqualified.report import write_report
+
+    matches, overlaps, permitted = write_report(db_path(args.db), Path(args.out))
+    print(f"reported {matches} possible matches, {overlaps} overlaps, "
+          f"{permitted} with permission to act")
+
+
 def _link_suppliers(args: argparse.Namespace) -> None:
     from links.contracts.link import link_suppliers
 
@@ -144,6 +206,27 @@ def build_parser() -> argparse.ArgumentParser:
     contracts.add_argument("--base-url", metavar="URL", default=CONTRACTS_BASE_URL,
                            help="search service (default: %(default)s)")
     contracts.set_defaults(handler=_load_contracts, name="load contracts")
+
+    for what, handler, summary in (
+        ("officers", _load_officers, "load the officers of linked companies"),
+        ("disqualifications", _load_disqualifications,
+         "load disqualifications matching officer names"),
+    ):
+        api_load = loads.add_parser(what, parents=[db_option], help=summary)
+        api_load.add_argument("--base-url", metavar="URL", default=API_BASE_URL,
+                              help="Companies House API (default: %(default)s)")
+        # A string: the handler reports a bad value as an `error:` line.
+        api_load.add_argument("--max-age", metavar="DAYS", default="30",
+                              help="use cached responses up to this many days old "
+                              "(default: %(default)s)")
+        api_load.set_defaults(handler=handler, name=f"load {what}")
+
+    report = group("report", "Write a report.").add_parser(
+        "disqualified", parents=[db_option],
+        help="report possible matches with disqualified officers")
+    report.add_argument("--out", metavar="DIR", default="reports",
+                        help="output directory (default: %(default)s)")
+    report.set_defaults(handler=_report_disqualified, name="report disqualified")
 
     link = group("link", "Link loaded feeds.").add_parser(
         "suppliers", parents=[db_option], help="link awarded suppliers to companies")
