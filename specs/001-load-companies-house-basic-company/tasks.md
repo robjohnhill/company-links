@@ -15,7 +15,7 @@ against each other's code.
 
 ## Dev track
 
-- [ ] **T1: Package foundation: errors, config, database and schema** `REQ-CH-001` `REQ-CH-002` `REQ-CH-003` `REQ-CH-024` `REQ-CH-029` `REQ-NFR-002`
+- [x] **T1: Package foundation: errors, config, database and schema** `REQ-CH-001` `REQ-CH-002` `REQ-CH-003` `REQ-CH-024` `REQ-CH-029` `REQ-NFR-002`
   - Track: dev
   - Files: src/links/errors.py, src/links/config.py, src/links/db.py, src/links/companies/__init__.py, src/links/loaders/__init__.py, tests/test_config.py, tests/test_db.py
   - Depends on: none
