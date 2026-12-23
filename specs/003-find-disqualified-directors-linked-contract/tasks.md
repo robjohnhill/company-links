@@ -81,7 +81,7 @@ requirement of an earlier feature changes.
   - Done when: `read_officer_list`, `read_search`, `read_details` and `ListResult` follow design 4.3; unit tests use a fake client and cover paging, pages smaller than 100, the five-page stop, each 404 and incomplete case, what is cached or discarded, and one details read per officer per run; lint clean
   - Flags: complex
 
-- [ ] **T11: Disqualified officers report** `REQ-DISQ-035` `REQ-DISQ-036` `REQ-DISQ-037` `REQ-DISQ-038` `REQ-DISQ-039` `REQ-DISQ-040` `REQ-DISQ-041` `REQ-DISQ-042` `REQ-DISQ-043` `REQ-DISQ-044` `REQ-DISQ-058` `REQ-DISQ-059` `REQ-DISQ-060` `REQ-DISQ-061`
+- [x] **T11: Disqualified officers report** `REQ-DISQ-035` `REQ-DISQ-036` `REQ-DISQ-037` `REQ-DISQ-038` `REQ-DISQ-039` `REQ-DISQ-040` `REQ-DISQ-041` `REQ-DISQ-042` `REQ-DISQ-043` `REQ-DISQ-044` `REQ-DISQ-058` `REQ-DISQ-059` `REQ-DISQ-060` `REQ-DISQ-061`
   - Track: dev
   - Files: src/links/disqualified/report.py, tests/test_disqualified_report.py
   - Depends on: T6
