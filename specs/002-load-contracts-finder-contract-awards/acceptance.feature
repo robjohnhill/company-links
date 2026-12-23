@@ -1,8 +1,8 @@
 # id: 002-load-contracts-finder-contract-awards
 # title: Load Contracts Finder contract awards and link suppliers to companies: Acceptance scenarios
-# status: draft
+# status: approved
 # owner:
-# approved_by: 
+# approved_by: robjohnhill
 # supersedes:
 
 # All data is synthetic. The "fixture search service" is a local HTTP server that
