@@ -95,3 +95,4 @@
 - 2026-12-23T21:57:32+00:00 GATE1: analyst ok cost 0.08
 - 2026-12-23T21:57:32+00:00 GATE1: start spec-critic (opus), cap 19.71
 - 2026-12-23T21:58:07+00:00 GATE1: spec-critic ok cost 0.43
+- 2026-12-23T21:58:07+00:00 GATE1: waiting for a human: Spec Critic verdict FAIL; risk critic: Gate 1: migrations: this change adds a column to `load_runs`, and a database with the earlier schema already exists on the owner's machine. The change is additive and `companies` can be rebuilt from the source file, but `load_runs` history cannot (ADR-0002).

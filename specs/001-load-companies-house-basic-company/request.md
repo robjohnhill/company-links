@@ -85,3 +85,13 @@ Requirements change:
 Design: the repair happens in the streaming Python row check (it already reads every line) by writing a
 repaired copy only when a repair is needed, or an equivalent approach that keeps DuckDB loading the rows;
 the 10-minute and 4 GB limits still hold. Task T14 implements it.
+
+## Clarification from @robjohnhill (owner, via Claude under R17) 2026-12-23 21:58 UTC
+
+Answer to Gate 1 attempt 3 (owner, via Claude under R17):
+
+No migration is needed. This feature has never been released or merged; the only database with the earlier
+`load_runs` schema was a throwaway created by a local test of this branch, and it has been deleted. The
+schema is defined once, by this feature, including `repaired_rows`. Do not add migration requirements;
+schema migrations start with the first released schema (a later feature). Mention this in the open
+questions/decisions so Gate 1 can pass.
