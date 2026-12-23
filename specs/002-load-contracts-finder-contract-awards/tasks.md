@@ -28,7 +28,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: `Supplier`, `Award`, `parse_release` and `rank` follow design sections 2 and 4.3, with no I/O; unit tests cover every parsing case in design 4.8; lint clean
 
-- [ ] **T3: Fetch every page of the search result** `REQ-CON-002` `REQ-CON-003` `REQ-CON-004` `REQ-CON-005` `REQ-CON-006` `REQ-CON-007` `REQ-CON-008` `REQ-CON-028`
+- [x] **T3: Fetch every page of the search result** `REQ-CON-002` `REQ-CON-003` `REQ-CON-004` `REQ-CON-005` `REQ-CON-006` `REQ-CON-007` `REQ-CON-008` `REQ-CON-028`
   - Track: dev
   - Files: src/links/loaders/contracts_finder.py, tests/test_contracts_finder.py
   - Depends on: none
