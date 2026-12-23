@@ -109,7 +109,12 @@
       "run": "test-engineer:P4P5 T13",
       "usd": 0.3637,
       "at": "2026-12-23T21:23:16Z"
+    },
+    {
+      "run": "developer:P4P5 T9",
+      "usd": 0.8311,
+      "at": "2026-12-23T21:24:58Z"
     }
   ],
-  "total_usd": 6.1825
+  "total_usd": 7.0136
 }
