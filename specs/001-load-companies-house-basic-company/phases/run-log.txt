@@ -110,3 +110,9 @@
 - 2026-12-23T22:03:50+00:00 GATE2: architect ok cost 0.65
 - 2026-12-23T22:03:50+00:00 GATE2: start spec-critic (opus), cap 19.35
 - 2026-12-23T22:04:28+00:00 GATE2: spec-critic ok cost 0.59
+- 2026-12-23T22:04:28+00:00 next: P4P5
+- 2026-12-23T22:04:28+00:00 P4P5 T14: start developer, cap 9.38
+- 2026-12-23T22:04:28+00:00 P4P5 T15: start test-engineer, cap 9.38
+- 2026-12-23T22:05:02+00:00 P4P5 T14: developer ok cost 0.25
+- 2026-12-23T22:06:28+00:00 P4P5 T15: test-engineer ok cost 0.38
+- 2026-12-23T22:06:28+00:00 STOP P4P5: T14 reported a SPEC GAP: T14's `Files:` list leaves out files that `design.md` requires changing, so the planner needs to widen it (REQ-CH-001, 016, 021, 030)

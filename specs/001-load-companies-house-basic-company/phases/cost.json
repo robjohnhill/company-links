@@ -194,7 +194,17 @@
       "run": "spec-critic:GATE2",
       "usd": 0.5944,
       "at": "2026-12-23T22:04:28Z"
+    },
+    {
+      "run": "developer:P4P5 T14",
+      "usd": 0.2453,
+      "at": "2026-12-23T22:05:02Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T15",
+      "usd": 0.3806,
+      "at": "2026-12-23T22:06:28Z"
     }
   ],
-  "total_usd": 15.7967
+  "total_usd": 16.4226
 }
