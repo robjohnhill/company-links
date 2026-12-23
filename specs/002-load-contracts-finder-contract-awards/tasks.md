@@ -92,7 +92,7 @@ used by more than one of T11 to T13. Reuse the steps already in `specs/steps/`
   - Depends on: T10
   - Done when: the request, paging, second server, overlap, retry, failed load and bad date steps are defined; the scenarios from "The date range is requested" and "All pages of a result are loaded", and those tagged @REQ-CON-005 to 009, are runnable
 
-- [ ] **T12: Stored fields, supplier ids, keys, release order and rejection steps** `REQ-CON-010` `REQ-CON-011` `REQ-CON-012` `REQ-CON-013` `REQ-CON-014` `REQ-CON-015` `REQ-CON-016` `REQ-CON-017` `REQ-CON-018` `REQ-CON-027` `REQ-CON-029` `REQ-CON-030` `REQ-CON-031` `REQ-CON-032` `REQ-CON-033`
+- [x] **T12: Stored fields, supplier ids, keys, release order and rejection steps** `REQ-CON-010` `REQ-CON-011` `REQ-CON-012` `REQ-CON-013` `REQ-CON-014` `REQ-CON-015` `REQ-CON-016` `REQ-CON-017` `REQ-CON-018` `REQ-CON-027` `REQ-CON-029` `REQ-CON-030` `REQ-CON-031` `REQ-CON-032` `REQ-CON-033`
   - Track: test
   - Files: specs/steps/contracts_storage_steps.py
   - Depends on: T10
