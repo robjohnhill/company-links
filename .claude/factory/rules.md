@@ -28,3 +28,4 @@ The spec lint checks that every REQ-ID and ADR cited here exists.
 | R19 | 2026-12-23 | Each stage reports its progress, and there is an overall report for each feature. | REQ-SUM-001…005; REQ-FRP-001…004; `scripts/feature_report.py` |
 | R20 | 2026-12-23 | Do the work end to end; stop only to ask the owner for advice on a decision only they can make. | `templates/claude-factory.md`; `CLAUDE.md` |
 | R21 | 2026-12-23 | Do not ask permission to run scripts; just run them. | `templates/claude-factory.md`; `CLAUDE.md`; the owner sets the matching allow rules in `.claude/settings.json` (Claude may not widen its own permissions) |
+| R22 | 2026-12-23 | (Claude, under R17) A finished feature that real data or a later finding shows to be wrong is reopened by a script, not by hand: back through both gates, with the planner adding tasks for the change. | REQ-ORCH-010; `scripts/factory_state.py` `reopen`; `scripts/factory_run.py` |

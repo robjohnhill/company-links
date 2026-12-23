@@ -98,7 +98,7 @@ def cmd_status(root: Path, d: Path) -> dict:
         res["next"] = "P2"
     elif ds == "draft":
         res["next"] = "GATE2"
-    elif not tsk.exists():
+    elif not tsk.exists() or ((reopened(d) or {"planner": True}).get("planner") is False):
         res["next"] = "P3"
     else:
         tasks = fl.parse_tasks(tsk.read_text())
@@ -148,6 +148,36 @@ def cmd_set_status(d: Path, status: str) -> dict:
             p.write_text(fl.set_front_matter(p.read_text(), {"status": status}))
             changed.append(name)
     return {"dir": d.name, "status": status, "files": changed}
+
+
+REOPENED = "reopened.json"
+
+
+def cmd_reopen(d: Path, reason: str) -> dict:
+    """Reopen a feature that passed P7 (REQ-ORCH-010): back through both gates, then new tasks and P4-P7."""
+    import datetime as dt
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    with (d / "request.md").open("a") as f:
+        f.write(f"\n## Change after the feature passed P7 ({stamp})\n\n{reason.strip()}\n")
+    for name in ("requirements.md", "acceptance.feature", "design.md"):
+        p = d / name
+        if p.exists():
+            p.write_text(fl.set_front_matter(p.read_text(), {"status": "draft", "approved_by": ""}))
+    removed = []
+    for n in (4, 5, 6, 7):
+        for p in (d / "phases").glob(f"P{n:02d}-*.md"):
+            p.unlink()
+            removed.append(p.name)
+    (d / "phases").mkdir(exist_ok=True)
+    (d / "phases" / REOPENED).write_text(json.dumps(
+        {"reason": reason.strip(), "at": stamp, "analyst": False, "architect": False, "planner": False},
+        indent=2) + "\n")
+    return {"dir": d.name, "reopened": True, "removed": removed}
+
+
+def reopened(d: Path) -> dict | None:
+    p = d / "phases" / REOPENED
+    return json.loads(p.read_text()) if p.exists() else None
 
 
 def features_since(root: Path, tag: str | None) -> list[Path]:
@@ -267,6 +297,8 @@ def main(argv=None) -> int:
     t = sub.add_parser("tick"); t.add_argument("dir"); t.add_argument("task")
     a = sub.add_parser("approve"); a.add_argument("dir"); a.add_argument("file"); a.add_argument("user")
     ss = sub.add_parser("set-status"); ss.add_argument("dir"); ss.add_argument("status")
+    ro = sub.add_parser("reopen"); ro.add_argument("dir"); ro.add_argument("--reason", required=True,
+                                                                         help="text, or @FILE")
     m = sub.add_parser("mark-released"); m.add_argument("--since")
     g = sub.add_parser("autogate"); g.add_argument("dir"); g.add_argument("gate", type=int, choices=(1, 2))
     g.add_argument("--labels", default="")
@@ -281,6 +313,9 @@ def main(argv=None) -> int:
         out = cmd_tick(resolve(root, args.dir), args.task)
     elif args.cmd == "approve":
         out = cmd_approve(resolve(root, args.dir), args.file, args.user)
+    elif args.cmd == "reopen":
+        reason = Path(args.reason[1:]).read_text() if args.reason.startswith("@") else args.reason
+        out = cmd_reopen(resolve(root, args.dir), reason)
     elif args.cmd == "set-status":
         out = cmd_set_status(resolve(root, args.dir), args.status)
     elif args.cmd == "autogate":

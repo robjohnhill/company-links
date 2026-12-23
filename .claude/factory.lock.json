@@ -1,7 +1,7 @@
 {
   "_comment": "Written by scripts/factory_sync.py. Managed files must match these hashes (scripts/factory_conformance.py, REQ-UNI-003).",
   "factory": "https://github.com/robjohnhill/software-factory",
-  "version": "309912fc510cabfda69a0e67aa02568b0ce939f8",
+  "version": "6f20de22316239572ee0949201f9f7ffbefc10d0",
   "files": {
     ".claude/agents/analyst.md": "245004c9f3e49f6a45bcafd07c111a231ec28bb16603a399ebc19d7a73003531",
     ".claude/agents/architect.md": "d113837241697e4176a66ff65ea6d5638f247f4b1d3394c3de49f1b1b086ca50",
@@ -14,7 +14,7 @@
     ".claude/agents/test-analyst.md": "7173202095f183290ec29e0aa9470f22fe01c204d094ee6a9895fbf986b80203",
     ".claude/agents/test-engineer.md": "3ae3dad37638b9c47a1f677c389e3212668c1a1d79571d382bf4ae5c9faf425f",
     ".claude/agents/test-reviewer.md": "3100437ba30f04d71008e57e13a9c8cb51f25dcaae111f566e2b7690ab23c2d5",
-    ".claude/factory/rules.md": "a0f2c51d74055b5a1ad585a83b47abcc507463f7f0afbf33b53e889a3038d92b",
+    ".claude/factory/rules.md": "3eeed70511a06ab423bd9110f8b6cecbb8f15952e1c9fe9ae148a5a549aecd1a",
     ".claude/factory/settings.json": "8c30399c034fd28ee53661bdce83abd93997d08a22eefd84e6a37399f68ff4ec",
     ".claude/hooks/lint_on_write.py": "527136f718cf8ef442492f98c8bb9557171110dd40ed289011ce79f8f2c89fea",
     ".claude/hooks/path_guard.py": "72d055105b66e72e46b4642e07ab53b75bd8ad2fdeca266263df7131c54947f7",
@@ -28,8 +28,8 @@
     "scripts/factory_cmd.py": "2e668119f86d2e9565b7f88fae4fff4ea18d18ff46a1250ad28c44ac3ff62d0f",
     "scripts/factory_conformance.py": "19b5b1d4cb0fe4ec29d31b22d35d2607829e96f638d65c09386b436c58fb2abd",
     "scripts/factory_lib.py": "7b50d2bf1d0598d796d6bf52cf3838038290a9b2bbd2ff96de614130bf624ef6",
-    "scripts/factory_run.py": "3c648515a4cf5124e3285fcaed47927c0739d6579744241a306945912fe201f2",
-    "scripts/factory_state.py": "65fda3a422ba7d92f364d7de5fbf986ff63a92bf7d8a5deb15be6f753b790e32",
+    "scripts/factory_run.py": "ccf2640f68afc6f7fe2f90890c8032a0df43c495591411c93a032867fbb6ffa3",
+    "scripts/factory_state.py": "310daa224bad14255f4519620d73f8e275690871ef97bfb0a0b53ef894539c92",
     "scripts/factory_sync.py": "ffd60c7ca7bc9b5e03c3b3686ac73709034ce152c8e858a7f72a436bb582781b",
     "scripts/feature_report.py": "caa91c9f41450dbd9ad575c84acaa3dc9bc28141086b5bfa56a054482026496d",
     "scripts/generate_workflows.py": "fb2b7faa54a3af964294134d52cf670d64bd92c81b392ecbeec3830c031b7579",
