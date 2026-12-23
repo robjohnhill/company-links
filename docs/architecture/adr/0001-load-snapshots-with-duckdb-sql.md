@@ -1,7 +1,7 @@
 ---
 id: ADR-0001
 title: Load snapshots with DuckDB's CSV reader and set-based SQL
-status: approved
+status: superseded
 owner:
 approved_by: autopilot
 supersedes:

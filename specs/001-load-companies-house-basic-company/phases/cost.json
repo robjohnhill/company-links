@@ -114,7 +114,22 @@
       "run": "developer:P4P5 T9",
       "usd": 0.8311,
       "at": "2026-12-23T21:24:58Z"
+    },
+    {
+      "run": "architect:GATE2",
+      "usd": 0.2498,
+      "at": "2026-12-23T21:27:11Z"
+    },
+    {
+      "run": "architect:GATE2",
+      "usd": 0.1496,
+      "at": "2026-12-23T21:27:33Z"
+    },
+    {
+      "run": "spec-critic:GATE2",
+      "usd": 0.5316,
+      "at": "2026-12-23T21:28:13Z"
     }
   ],
-  "total_usd": 7.0136
+  "total_usd": 7.9446
 }

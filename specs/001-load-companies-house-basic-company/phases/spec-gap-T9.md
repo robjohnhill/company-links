@@ -1,3 +1,24 @@
+---
+phase: P4
+name: Spec gap T9
+scope: feature 001-load-companies-house-basic-company
+owner: developer
+result: FAIL
+started: 2026-12-23T21:23:17Z
+finished: 2026-12-23T21:24:58Z
+input: 
+gate: 
+link: 
+---
+## Summary
+T9 stopped and reported a SPEC GAP, with no code change or commit.
+
+## Metrics
+- none
+
+## Issues and follow-ups
+The report as saved is below; its beginning is cut off.
+
 s stored:** on the real 55-column layout, a row with an unquoted comma in the company name shifts every value one column to the right. If its last column is empty, the row is accepted. In my test it gave the name `INVENTED` and the company number `WIDGET`.
 - **Acceptance tests won't catch it:** their surplus field is not empty, and DuckDB correctly rejects that.
 - **Second mismatch:** DuckDB accepts a space after a closing quote (`"B" ,`), while `diagnose.first_bad_row` calls it `malformed quoting`. The design doesn't say which is right.

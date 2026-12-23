@@ -1,9 +1,9 @@
 ---
 id: 001-load-companies-house-basic-company
 title: Load Companies House basic company data into DuckDB: Design
-status: draft
+status: approved
 owner:
-approved_by: 
+approved_by: autopilot
 supersedes:
 ---
 
@@ -11,10 +11,12 @@ supersedes:
 
 ## 1. Overview
 Four CLI commands over one DuckDB file. A standard-library loader downloads the
-newest "as one file" zip. The load extracts the CSV, reads it with **DuckDB's CSV
-reader** into a staging table, validates and transforms it in SQL, and replaces
-`companies` in one transaction. No row-by-row Python runs on a successful load
-(ADR-0001). The tables are the interface for later features (ADR-0002).
+newest "as one file" zip. The load extracts the CSV, checks every row in one
+streaming Python pass, reads it with **DuckDB's CSV reader** into a staging table,
+validates and transforms it in SQL, and replaces `companies` in one transaction.
+The Python pass only reads and checks; it never builds or inserts rows. Loading
+stays in DuckDB, and either reader can reject the file (ADR-0003). The tables are
+the interface for later features (ADR-0002).
 
 ## 2. Component view
 ```mermaid
@@ -29,7 +31,7 @@ flowchart LR
     RAW --> SNAP[companies.snapshot]
     LOAD --> SNAP
     LOAD --> KEYS[companies.keys]
-    LOAD -.on failure.-> DIAG[companies.diagnose]
+    LOAD -->|every load| DIAG[companies.diagnose]
     LOAD --> DB
     STATS --> DB
     DB --> FILE[(links.duckdb)]
@@ -161,12 +163,14 @@ Order of work, each failure ending the run with nothing changed:
 5. Read the header. Required (surrounding spaces ignored): `CompanyName`,
    `CompanyNumber`, `CompanyStatus`, `CompanyCategory`, `RegAddress.PostCode`,
    `IncorporationDate`, `DissolutionDate`, `SICCode.SicText_1` to `_4`.
-6. Staging: a temporary table from `read_csv` with `auto_detect=false`, header
+6. Row check: `diagnose.first_bad_row` on the whole CSV (see below). A bad row
+   ends the load here.
+7. Staging: a temporary table from `read_csv` with `auto_detect=false`, header
    skipped, one VARCHAR column per header field, `delim=','`, `quote='"'`,
    `escape='"'`, `strict_mode=true`, `null_padding=false`, `ignore_errors=false`.
    Only the needed columns are kept, null read as `''`.
-7. Validate: dates; at least one loadable row; no duplicate normalised number.
-8. One transaction: `DELETE FROM companies`, `INSERT ... SELECT` from staging,
+8. Validate: dates; at least one loadable row; no duplicate normalised number.
+9. One transaction: `DELETE FROM companies`, `INSERT ... SELECT` from staging,
    insert the `load_runs` row, `COMMIT`. Any exception rolls back.
 
 CSV dialect: UTF-8 (a BOM is allowed), LF or CRLF, quoted fields may hold commas,
@@ -176,11 +180,19 @@ Connection settings: `memory_limit='2GB'`, `threads` at most 4,
 `preserve_insertion_order=false`, extension auto-install and auto-load off.
 DuckDB spills to its default `<db>.tmp` directory.
 
-**Diagnosis.** If `read_csv` or date validation fails, `diagnose.first_bad_row`
+**Row check.** On every load, successful or not, `diagnose.first_bad_row`
 streams the file with `csv.reader(strict=True)`, decoding with
 `errors="surrogateescape"`, and returns the first bad row. Its line number is the
 line on which the row **starts** (`reader.line_num` after the previous row, plus
-1; header is line 1).
+1; header is line 1). The load fails if either this check or the strict
+`read_csv` rejects the file: DuckDB alone accepts some bad rows.
+
+- A row must have exactly as many fields as the header, even if the surplus field
+  is empty (an unquoted comma in a name otherwise shifts every column).
+- A space after a closing quote (`"B" ,`) is `malformed quoting`.
+
+If the check finds nothing but `read_csv` or date validation still fails, the
+error is the "Anything else" line below.
 
 **Error messages.** `<...>` is substituted; nothing else from a data row appears.
 
@@ -267,7 +279,8 @@ unchanged.
 ## 7. Risks
 | Risk | Mitigation |
 |---|---|
-| DuckDB 1.5.6 strict parsing accepts a row the spec calls bad (field count, cut-off quote), or counts CRLF or multi-line fields differently from Python | Unit tests for each case with LF and CRLF, early in the build. If `read_csv` accepts a bad case, stop and revise this design |
+| DuckDB 1.5.6 strict parsing accepts a row the spec calls bad (known: an empty surplus field, a space after a closing quote) | The row check runs on every load. Unit tests for each case with LF and CRLF, including an unquoted comma in the name with an empty surplus field, and a space after a closing quote. If both readers accept a bad case, stop and revise this design |
+| The row check adds about 50 s for 5.5 million rows (extrapolated), and could reject a valid row that DuckDB reads | Inside the 10-minute limit; `scripts/measure_load.py` times the whole load, and the real file is run on the owner's machine |
 | Performance and memory limits are only checked manually | Run `scripts/measure_load.py` on a synthetic 5.5 million row file before release, and on the real file on the owner's machine |
 | `memory_limit` does not bound all process memory | Limit of 2 GB leaves headroom under 4 GB; measured by the script |
 | Disk use: zip, extracted CSV (several GB), spill files and a database holding old and new rows during replacement | Temporary files sit beside the database and are removed; a full disk rolls the load back |
@@ -289,5 +302,5 @@ The developer creates the new scripts and adds each to `docs/scripts.md`.
 | `scripts/measure_load.py` | Load a file into a new temporary database; print rows, seconds and peak resident memory only; exit 1 if the load fails, takes 600 s or more, or reaches 4 GB (Linux) | `python3 scripts/measure_load.py --file PATH` | new |
 
 ## 9. ADRs
-- [ADR-0001](../../docs/architecture/adr/0001-load-snapshots-with-duckdb-sql.md): load with DuckDB's CSV reader and set-based SQL.
+- [ADR-0003](../../docs/architecture/adr/0003-check-every-row-in-python-before-loading.md): check every row in Python on every load; load with DuckDB's CSV reader and set-based SQL. Supersedes ADR-0001.
 - [ADR-0002](../../docs/architecture/adr/0002-duckdb-tables-as-shared-interface.md): tables as the shared interface, one snapshot, no constraints.
