@@ -55,3 +55,30 @@ so verify field names against the reference when designing, and keep the parsers
   to the same key (forenames then surname, upper case, punctuation removed).
 
 This feature builds on features 001 (companies, PR #4) and 002 (contracts and supplier links, PR #5).
+
+## Clarification from @robjohnhill (owner, via Claude under R17) 2026-12-23 23:37 UTC
+
+Answers to Gate 1 (owner, via Claude under R17):
+
+1. Retention: take the suggested default. Each successful load deletes officer, search and disqualification
+   cache entries older than its `--max-age` (30 days by default); the database keeps only the latest load.
+2. Incomplete responses: a missing or unreadable `items` list fails the load and is not cached, unless the
+   response says there are no results (`total_results` is 0). A list that ends before `total_results` is
+   reached fails the load and is not cached. Tolerance applies only to fields inside an item.
+3. Dates: a `resigned_on` that is present but unreadable means the officer is NOT current (counted as
+   "unreadable dates" in stats). An unreadable `disqualified_until` is treated as open-ended, and the report
+   labels it "end date unreadable: verify".
+4. HTTP 404: on a name search it means no results for that name (not a failure); on a later page of any
+   list it fails the load.
+5. Permission to act: the report lists these matches in a separate section "Permission to act granted",
+   with the permission's company names, granted and expiry dates and court; the CSV has the same columns;
+   the counts line shows how many. Add a report scenario with a non-zero count.
+6. CSV label: add a `match_label` column with exactly one of "possible match",
+   "possible match: appointment overlaps disqualification period: verify", or
+   "possible match: permission to act granted", and check it in the CSV scenario.
+7. Testability: start "Reloading officers replaces the earlier rows" from the fixture case with both loads
+   run, so `disqualification_matches` goes from 1 row to 0.
+8. Risks accepted: (a) privacy: processing officer names and birth month/year for linked companies is
+   needed for the purpose, with the retention in answer 1, possible-match wording and counts-only output;
+   (b) secrets: the key is sent only over HTTPS; with `--base-url` it is sent over plain HTTP only to
+   localhost/127.0.0.1 (tests), and any other non-HTTPS base URL is refused with an error before any request.

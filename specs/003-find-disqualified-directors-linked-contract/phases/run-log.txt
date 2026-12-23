@@ -4,3 +4,4 @@
 - 2026-12-23T23:35:29+00:00 next: GATE1
 - 2026-12-23T23:35:29+00:00 GATE1: start spec-critic (opus), cap 19.46
 - 2026-12-23T23:36:58+00:00 GATE1: spec-critic ok cost 0.70
+- 2026-12-23T23:36:58+00:00 GATE1: waiting for a human: Spec Critic verdict QUESTIONS; risk critic: Gate 1: privacy: the feature collects names and birth months of all current officers of linked companies, caches responses, and writes a report pairing named people with disqualification records on a possible match only. Wrong pairings are possible. A human should accept this processing, including the retention answer above.; risk critic: Gate 1: secrets: this is the first feature to use `COMPANIES_HOUSE_API_KEY`. REQ-DISQ-002 to REQ-DISQ-005 cover its handling well, but `--base-url` sends the key to whatever host is given, including over plain HTTP.
