@@ -3,12 +3,21 @@ import unittest
 import zipfile
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
+from links.companies import snapshot
 from links.companies.snapshot import (
-    REQUIRED_COLUMNS, open_csv, read_header, snapshot_date)
+    REQUIRED_COLUMNS, prepare_csv, require_columns, snapshot_date)
 from links.errors import LinksError
 
 HEADER = ",".join(REQUIRED_COLUMNS)
+ROW = ",".join(["x", "TS000001"] + [""] * 9)
+SPLIT = ",".join(["x", "TS000002"] + [""] * 6) + "\n" + ",,,"
+BAD = "x,TS000003"
+
+
+def csv_bytes(*rows, eol="\n"):
+    return "".join(f"{row}\n" for row in (HEADER, *rows)).replace("\n", eol).encode()
 
 
 class SnapshotTests(unittest.TestCase):
@@ -37,8 +46,8 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(str(caught.exception), message)
 
     def extract(self, path):
-        with open_csv(path, self.work) as csv_path:
-            return csv_path.read_bytes()
+        with prepare_csv(path, self.work) as prepared:
+            return prepared.csv_path.read_bytes()
 
     # REQ-CH-013
     def test_date_from_file_name(self):
@@ -61,31 +70,71 @@ class SnapshotTests(unittest.TestCase):
             self.assert_error(f"no YYYY-MM-DD date in file name: {name}",
                               snapshot_date, self.file(name))
 
-    # REQ-CH-009
+    # REQ-CH-009: no temporary directory for a plain CSV without a split
     def test_csv_is_used_as_is(self):
-        path = self.file("s-2026-01-01.csv", b"x")
-        with open_csv(path, self.work) as csv_path:
-            self.assertEqual(csv_path, path)
-        self.assertTrue(path.exists())
+        for eol in ("\n", "\r\n"):
+            path = self.file("s-2026-01-01.csv", csv_bytes(ROW, eol=eol))
+            with mock.patch.object(snapshot.tempfile, "TemporaryDirectory") as made:
+                with prepare_csv(path, self.work) as prepared:
+                    self.assertEqual(prepared.csv_path, path)
+                    self.assertEqual((prepared.header_line, prepared.repaired), (1, 0))
+                    self.assertEqual(prepared.columns, list(REQUIRED_COLUMNS))
+            made.assert_not_called()
+
+    # REQ-CH-030
+    def test_csv_with_a_split_is_repaired_in_a_copy(self):
+        for eol in ("\n", "\r\n"):
+            data = b"\xef\xbb\xbf" + csv_bytes(SPLIT, eol=eol)
+            path = self.file("s-2026-01-01.csv", data)
+            with prepare_csv(path, self.work) as prepared:
+                self.assertEqual(prepared.csv_path.parent.parent, self.work)
+                self.assertEqual(prepared.repaired, 1)
+                self.assertEqual(prepared.csv_path.read_bytes(),
+                                 csv_bytes(SPLIT.replace("\n", ""), eol=eol))
+            self.assertEqual(path.read_bytes(), data)
+            self.assertEqual(list(self.work.iterdir()), [])
 
     # REQ-CH-009
     def test_zip_is_extracted_beside_the_database_and_removed(self):
-        path = self.zip({"../../Evil.CSV": b"a,b\r\n", "readme.txt": b"no"},
+        data = csv_bytes(ROW, eol="\r\n")
+        path = self.zip({"../../Evil.CSV": data, "readme.txt": b"no"},
                         name="s-2026-01-01.ZIP")
-        with open_csv(path, self.work) as csv_path:
-            self.assertEqual(csv_path.read_bytes(), b"a,b\r\n")
-            self.assertEqual(csv_path.parent.parent, self.work)
-            self.assertEqual(csv_path.name, "snapshot.csv")
+        with prepare_csv(path, self.work) as prepared:
+            self.assertEqual(prepared.csv_path.read_bytes(), data)
+            self.assertEqual(prepared.csv_path.parent.parent, self.work)
+            self.assertEqual(prepared.csv_path.name, "snapshot.csv")
+        self.assertEqual(list(self.work.iterdir()), [])
+
+    # REQ-CH-030: one pass and one CSV
+    def test_zip_with_a_split_is_repaired_in_one_pass(self):
+        path = self.zip({"a.csv": csv_bytes(SPLIT)})
+        with mock.patch.object(snapshot, "check_rows", wraps=snapshot.check_rows) as check:
+            with prepare_csv(path, self.work) as prepared:
+                [directory] = self.work.iterdir()
+                self.assertEqual(list(directory.iterdir()), [prepared.csv_path])
+                self.assertEqual(prepared.repaired, 1)
+        self.assertEqual(check.call_count, 1)
         self.assertEqual(list(self.work.iterdir()), [])
 
     # REQ-CH-017
     def test_temporary_files_removed_when_the_load_fails(self):
-        path = self.zip({"a.csv": b"x"})
+        path = self.zip({"a.csv": csv_bytes(ROW)})
         for error in (RuntimeError, EOFError):  # EOFError: not to be taken for a bad zip
             with self.assertRaises(error):
-                with open_csv(path, self.work):
+                with prepare_csv(path, self.work):
                     raise error()
             self.assertEqual(list(self.work.iterdir()), [])
+
+    # REQ-CH-017 REQ-CH-028
+    def test_bad_rows_and_headers(self):
+        cases = [("line 3: too few fields", csv_bytes(ROW, BAD)),
+                 ("missing column CompanyName", b""),
+                 ("line 1: invalid UTF-8", b"\xff," + csv_bytes())]
+        for message, data in cases:
+            for path in (self.file("b-2026-01-01.csv", data), self.zip({"a.csv": data})):
+                with self.subTest(message, suffix=path.suffix):
+                    self.assert_error(message, self.extract, path)
+                    self.assertEqual(list(self.work.iterdir()), [])
 
     # REQ-CH-017
     def test_bad_zips(self):
@@ -103,33 +152,29 @@ class SnapshotTests(unittest.TestCase):
                 self.assert_error(message, self.extract, path)
                 self.assertEqual(list(self.work.iterdir()), [])
 
+    # REQ-CH-017: damage found after a bad row or header is still a corrupt zip
+    def test_damaged_zip_that_also_has_a_bad_row(self):
+        filler = [ROW] * 5000  # so the damage is far past the first bad row
+        for data in (csv_bytes(BAD, *filler), b"Other\n" + csv_bytes(*filler)):
+            path = self.zip({"a.csv": data}, compression=zipfile.ZIP_STORED)
+            raw = bytearray(path.read_bytes())
+            raw[raw.rindex(b"TS000001")] ^= 1
+            path.write_bytes(raw)
+            self.assert_error("corrupt zip", self.extract, path)
+            self.assertEqual(list(self.work.iterdir()), [])
+
     # REQ-CH-009
     def test_header_names_are_stripped_and_bom_allowed(self):
         line = ",".join(f'" {name} "' for name in REQUIRED_COLUMNS) + ",Extra\r\n"
         path = self.file("h.csv", b"\xef\xbb\xbf" + line.encode())
-        self.assertEqual(read_header(path), [*REQUIRED_COLUMNS, "Extra"])
+        with prepare_csv(path, self.work) as prepared:
+            self.assertEqual(prepared.columns, [*REQUIRED_COLUMNS, "Extra"])
 
     # REQ-CH-017
     def test_missing_column(self):
         for column in REQUIRED_COLUMNS:
-            header = ",".join(n for n in REQUIRED_COLUMNS if n != column)
-            self.assert_error(f"missing column {column}", read_header,
-                              self.file("h.csv", header.encode()))
-        self.assert_error("missing column CompanyName", read_header, self.file("e.csv"))
-
-    # REQ-CH-017
-    def test_bad_bytes_in_a_data_row_are_left_to_the_load(self):
-        path = self.file("h.csv", HEADER.encode() + b"\n\xff\n")
-        self.assertEqual(read_header(path), list(REQUIRED_COLUMNS))
-
-    # REQ-CH-017
-    def test_bad_header_line(self):
-        for data, cause in ((b"\xff," + HEADER.encode(), "invalid UTF-8"),
-                            (b'"CompanyName', "unterminated quoted field"),
-                            (b'"Company"Name,x', "malformed quoting"),
-                            (b"x" * 200_000, "field too large")):
-            with self.subTest(cause):
-                self.assert_error(f"line 1: {cause}", read_header, self.file("h.csv", data))
+            names = [n for n in REQUIRED_COLUMNS if n != column]
+            self.assert_error(f"missing column {column}", require_columns, names)
 
 
 if __name__ == "__main__":

@@ -66,6 +66,13 @@ class MeasureLoadTests(unittest.TestCase):
         self.assertIn("load failed with exit code 7", err)
         self.assertNotIn("rows", out)
 
+    # REQ-CH-030
+    def test_repaired_count_is_accepted_and_printed(self):
+        code, out, err = self.measure(
+            body='print("loaded 12 rows, rejected 3 rows, 2 repaired")')
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("rows rejected: 3\nrows repaired: 2\nseconds: ", out)
+
     def test_success_without_counts_exits_1(self):
         code, _, err = self.measure(body="")
         self.assertEqual(code, 1)

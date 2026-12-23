@@ -26,13 +26,14 @@ def stats_lines(db_path: Path) -> list[str]:
         if not statuses:
             return [_NOTHING_LOADED]
         snapshot = con.execute("SELECT max(snapshot_date) FROM companies").fetchone()[0]
-        rejected = con.execute(
-            "SELECT rejected_rows FROM load_runs ORDER BY finished_at DESC LIMIT 1"
-        ).fetchone()[0]
+        rejected, repaired = con.execute(
+            "SELECT rejected_rows, repaired_rows FROM load_runs ORDER BY finished_at DESC LIMIT 1"
+        ).fetchone()
     finally:
         con.close()
     return [
         *(f"{status or '(none)'}: {count}" for status, count in statuses),
         f"Latest snapshot: {snapshot.isoformat()}",
         f"Rejected rows: {rejected}",
+        f"Repaired rows: {repaired}",
     ]

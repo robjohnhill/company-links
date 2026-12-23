@@ -1,4 +1,4 @@
-"""Load a Companies House snapshot into `companies` (design 4.3, ADR-0003).
+"""Load a Companies House snapshot into `companies` (design 4.3, ADR-0004).
 
 DuckDB error messages can quote data rows. They are never printed or put into a
 `LinksError`: they propagate, and the CLI prints only their class name.
@@ -11,9 +11,8 @@ from pathlib import Path
 
 import duckdb
 
-from links.companies.diagnose import first_bad_row
 from links.companies.keys import name_key_sql, postcode_key_sql
-from links.companies.snapshot import open_csv, read_header, snapshot_date
+from links.companies.snapshot import Prepared, prepare_csv, snapshot_date
 from links.db import connect, init_schema
 from links.errors import LinksError
 
@@ -33,8 +32,8 @@ _DATE_COLUMNS = {
 _SIC_COLUMNS = tuple(f"SICCode.SicText_{i}" for i in range(1, 5))
 
 
-def load_companies(db_path: Path, file: Path) -> tuple[int, int]:
-    """Replace `companies` with the snapshot in `file`; return (rows, rejected).
+def load_companies(db_path: Path, file: Path) -> tuple[int, int, int]:
+    """Replace `companies` with the snapshot in `file`; return (rows, rejected, repaired).
 
     On any failure `companies` and `load_runs` stay exactly as they were.
     """
@@ -44,21 +43,17 @@ def load_companies(db_path: Path, file: Path) -> tuple[int, int]:
     try:
         init_schema(con)
         _refuse_older(con, snapshot)
-        with open_csv(file, db_path.parent) as csv_path:
-            columns = read_header(csv_path)
-            bad_row = first_bad_row(csv_path, columns)
-            if bad_row:
-                line, cause = bad_row
-                raise LinksError(f"line {line}: {cause}")
-            _stage(con, csv_path, columns)
+        with prepare_csv(file, db_path.parent) as prepared:
+            _stage(con, prepared)
+        repaired = prepared.repaired
         rows, rejected = _validate(con)
-        _replace(con, snapshot, file.name, rows, rejected, started_at)
+        _replace(con, snapshot, file.name, (rows, rejected, repaired), started_at)
     finally:
         # After the commit the data is safe, so an error here is not a failed
         # load; before it, the original error is the one to report.
         with suppress(Exception):
             con.close()
-    return rows, rejected
+    return rows, rejected, repaired
 
 
 def _utc_now() -> datetime:
@@ -71,8 +66,10 @@ def _refuse_older(con: duckdb.DuckDBPyConnection, snapshot: date) -> None:
         raise LinksError(f"snapshot {snapshot} is older than the loaded snapshot {current}")
 
 
-def _stage(con: duckdb.DuckDBPyConnection, csv_path: Path, columns: list[str]) -> None:
+def _stage(con: duckdb.DuckDBPyConnection, prepared: Prepared) -> None:
     """Read the needed columns into the temporary table `staging`."""
+    columns = prepared.columns
+
     def source(name: str) -> str:
         # Fields are read by position: header names may repeat or be odd.
         return f"coalesce(c{columns.index(name)}, '')"
@@ -95,12 +92,14 @@ def _stage(con: duckdb.DuckDBPyConnection, csv_path: Path, columns: list[str]) -
         f"""
         CREATE TEMP TABLE staging AS
         SELECT {', '.join(select)}
-        FROM read_csv(?, columns = ?, auto_detect = false, header = true,
+        FROM read_csv(?, columns = ?, auto_detect = false, header = true, skip = ?,
                       delim = ',', quote = '"', escape = '"', compression = 'none',
                       strict_mode = true, null_padding = false, ignore_errors = false,
                       parallel = false)
         """,
-        [_literal_path(csv_path), {f"c{i}": "VARCHAR" for i in range(len(columns))}],
+        [_literal_path(prepared.csv_path),
+         {f"c{i}": "VARCHAR" for i in range(len(columns))},
+         prepared.header_line - 1],
     )
 
 
@@ -127,7 +126,7 @@ def _validate(con: duckdb.DuckDBPyConnection) -> tuple[int, int]:
 
 
 def _replace(con: duckdb.DuckDBPyConnection, snapshot: date, source_file: str,
-             rows: int, rejected: int, started_at: datetime) -> None:
+             counts: tuple[int, int, int], started_at: datetime) -> None:
     """Swap in the staged rows and record the run, in one transaction."""
     con.execute("BEGIN")
     try:
@@ -150,8 +149,9 @@ def _replace(con: duckdb.DuckDBPyConnection, snapshot: date, source_file: str,
         finished_at = max(started_at, _utc_now())
         con.execute(
             'INSERT INTO load_runs (feed, source_file, snapshot_date, "rows", '
-            "rejected_rows, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [_FEED, source_file, snapshot, rows, rejected, started_at, finished_at],
+            "rejected_rows, repaired_rows, started_at, finished_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [_FEED, source_file, snapshot, *counts, started_at, finished_at],
         )
         con.execute("COMMIT")
     except BaseException:

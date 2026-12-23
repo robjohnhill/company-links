@@ -37,6 +37,7 @@ class DbTests(unittest.TestCase):
         self.assertEqual(self.columns(con, "load_runs"), [
             ("feed", "VARCHAR"), ("source_file", "VARCHAR"), ("snapshot_date", "DATE"),
             ("rows", "BIGINT"), ("rejected_rows", "BIGINT"),
+            ("repaired_rows", "BIGINT"),
             ("started_at", "TIMESTAMP"), ("finished_at", "TIMESTAMP")])
 
     # REQ-CH-002

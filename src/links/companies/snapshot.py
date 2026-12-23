@@ -1,18 +1,19 @@
-"""The snapshot file: its date, the CSV inside a zip and the CSV header."""
+"""The snapshot file: its date and the checked CSV that DuckDB reads."""
 from __future__ import annotations
 
-import csv
+import io
 import lzma
 import re
-import shutil
 import tempfile
 import zipfile
 import zlib
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Iterator
+from typing import Iterator, TextIO
 
+from links.companies.diagnose import RowCheck, check_rows
 from links.errors import LinksError
 
 REQUIRED_COLUMNS = (
@@ -23,8 +24,19 @@ REQUIRED_COLUMNS = (
 )
 
 _DATE = re.compile(r"(?=([0-9]{4}-[0-9]{2}-[0-9]{2}))")
-_EXTRACTED_NAME = "snapshot.csv"
+_COPY_NAME = "snapshot.csv"
 _BAD_ZIP = (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, NotImplementedError)
+# Bytes are kept apart from the joins and the BOM (design 4.3).
+_READ = {"encoding": "utf-8-sig", "errors": "surrogateescape", "newline": ""}
+_WRITE = {"encoding": "utf-8", "errors": "surrogateescape", "newline": ""}
+
+
+@dataclass(frozen=True)
+class Prepared:
+    csv_path: Path  # what DuckDB reads
+    columns: list[str]
+    header_line: int
+    repaired: int
 
 
 def snapshot_date(path: Path) -> date:
@@ -39,23 +51,53 @@ def snapshot_date(path: Path) -> date:
     raise LinksError(f"no YYYY-MM-DD date in file name: {path.name}")
 
 
+def require_columns(names: list[str]) -> None:
+    """Every required column must be among the stripped header names."""
+    for column in REQUIRED_COLUMNS:
+        if column not in names:
+            raise LinksError(f"missing column {column}")
+
+
 @contextmanager
-def open_csv(path: Path, work_parent: Path) -> Iterator[Path]:
-    """Yield the CSV to read: `path` itself, or the one CSV extracted from a zip.
+def prepare_csv(path: Path, work_parent: Path) -> Iterator[Prepared]:
+    """Check the header and every row; yield the CSV to load.
 
-    A zip is extracted into a temporary directory under `work_parent`, under a
-    fixed name (never the member's), and removed on exit.
+    That is `path` itself, unless it is a zip or has a split record: then a
+    copy in a temporary directory under `work_parent`, under a fixed name
+    (never the member's), removed on exit. `path` is only read.
     """
-    if not path.name.lower().endswith(".zip"):
-        yield path
-        return
+    is_zip = path.name.lower().endswith(".zip")
+    if not is_zip:
+        check = _check_file(path)
+        if not check.repaired:
+            yield _prepared(path, check)
+            return
     with tempfile.TemporaryDirectory(prefix="links-load-", dir=work_parent) as work:
-        target = Path(work) / _EXTRACTED_NAME
-        _extract_csv(path, target)
-        yield target
+        target = Path(work) / _COPY_NAME
+        with target.open("w", **_WRITE) as out:
+            check = _check_zip(path, out) if is_zip else _check_file(path, out)
+        yield _prepared(target, check)
 
 
-def _extract_csv(path: Path, target: Path) -> None:
+def _prepared(csv_path: Path, check: RowCheck) -> Prepared:
+    return Prepared(csv_path, check.columns, check.header_line, check.repaired)
+
+
+def _check(lines: TextIO, out: TextIO | None) -> RowCheck:
+    check = check_rows(lines, on_header=require_columns, out=out)
+    if check.bad_row:
+        line, cause = check.bad_row
+        raise LinksError(f"line {line}: {cause}")
+    return check
+
+
+def _check_file(path: Path, out: TextIO | None = None) -> RowCheck:
+    with path.open(**_READ) as lines:
+        return _check(lines, out)
+
+
+def _check_zip(path: Path, out: TextIO) -> RowCheck:
+    """Stream the zip's one CSV through the row check into `out`, in one pass."""
     try:
         with zipfile.ZipFile(path) as archive:
             members = [info for info in archive.infolist()
@@ -64,32 +106,13 @@ def _extract_csv(path: Path, target: Path) -> None:
                 raise LinksError("zip holds no CSV")
             if len(members) > 1:
                 raise LinksError("zip holds more than one CSV")
-            with archive.open(members[0]) as source, target.open("wb") as out:
-                shutil.copyfileobj(source, out, 1024 * 1024)
+            with io.TextIOWrapper(archive.open(members[0]), **_READ) as lines:
+                try:
+                    return _check(lines, out)
+                except LinksError:
+                    # A damaged archive must be reported as such: read it all.
+                    while lines.read(1024 * 1024):
+                        pass
+                    raise
     except _BAD_ZIP:
         raise LinksError("corrupt zip") from None
-
-
-def read_header(csv_path: Path) -> list[str]:
-    """The stripped column names; every required column must be among them."""
-    # surrogateescape: the reader decodes ahead, so a bad byte in a data row
-    # must not fail here (the load reports it with its line number).
-    with csv_path.open(encoding="utf-8-sig", errors="surrogateescape", newline="") as handle:
-        try:
-            header = next((row for row in csv.reader(handle, strict=True) if row), [])
-        except csv.Error as error:
-            # csv's message only chooses the cause; it is never shown.
-            if "unexpected end of data" in str(error):
-                cause = "unterminated quoted field"
-            elif "field limit" in str(error):
-                cause = "field too large"
-            else:
-                cause = "malformed quoting"
-            raise LinksError(f"line 1: {cause}") from None
-    names = [name.strip() for name in header]
-    if any("\udc80" <= char <= "\udcff" for name in names for char in name):
-        raise LinksError("line 1: invalid UTF-8")
-    for column in REQUIRED_COLUMNS:
-        if column not in names:
-            raise LinksError(f"missing column {column}")
-    return names

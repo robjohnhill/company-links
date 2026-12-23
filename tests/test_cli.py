@@ -106,10 +106,14 @@ class CliTests(unittest.TestCase):
         download.assert_called_with("http://127.0.0.1:1", Path("cache"))
 
     def test_load_output(self):
-        load = self.fake("links.companies.load", "load_companies", return_value=(3, 1))
+        load = self.fake("links.companies.load", "load_companies", return_value=(3, 1, 0))
         self.assertEqual(run("load", "companies", "--file", "s.csv", "--db", "d.db"),
                          (0, "loaded 3 rows, rejected 1 rows\n", ""))
         load.assert_called_with(Path("d.db"), Path("s.csv"))
+        # REQ-CH-030: repaired rows are mentioned only when there are any
+        load.return_value = (3, 0, 1)
+        self.assertEqual(run("load", "companies", "--file", "s.csv"),
+                         (0, "loaded 3 rows, rejected 0 rows, 1 repaired\n", ""))
 
     # REQ-CH-007, REQ-CH-017
     def test_links_error_prints_message(self):

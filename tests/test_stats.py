@@ -40,12 +40,23 @@ class StatsTests(unittest.TestCase):
             "Liquidation: 1",
             "Latest snapshot: 2026-12-01",
             "Rejected rows: 2",
+            "Repaired rows: 0",
         ])
 
     # REQ-CH-021
     def test_rejected_rows_come_from_latest_finished_load(self):
         self.fill(["Active"], [(datetime(2026, 12, 3), 7), (datetime(2026, 12, 2), 1)])
-        self.assertEqual(stats_lines(self.path)[-1], "Rejected rows: 7")
+        self.assertEqual(stats_lines(self.path)[-2], "Rejected rows: 7")
+
+    # REQ-CH-021 REQ-CH-030
+    def test_repaired_rows_come_from_latest_finished_load(self):
+        self.fill(["Active"])
+        con = connect(self.path)
+        con.execute("INSERT INTO load_runs (rejected_rows, repaired_rows, finished_at) "
+                    "VALUES (0, 9, '2026-12-02'), (4, 3, '2026-12-03')")
+        con.close()
+        self.assertEqual(stats_lines(self.path)[-2:],
+                         ["Rejected rows: 4", "Repaired rows: 3"])
 
     # REQ-CH-025
     def test_missing_database_creates_nothing(self):
