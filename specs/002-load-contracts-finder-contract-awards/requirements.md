@@ -1,9 +1,9 @@
 ---
 id: 002-load-contracts-finder-contract-awards
 title: Load Contracts Finder contract awards and link suppliers to companies
-status: implemented
+status: draft
 owner:
-approved_by: robjohnhill
+approved_by: 
 supersedes:
 ---
 

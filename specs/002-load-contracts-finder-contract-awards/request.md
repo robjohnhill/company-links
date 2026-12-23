@@ -75,3 +75,17 @@ Answers to Gate 1 attempt 2 (owner, via Claude under R17):
    loaded after dated `rel-9` must keep value 100 (REQ-CON-032). Keep the case; add an expected-value column.
 2. Migration risk accepted: adding `suppliers_without_id` to `load_runs` is additive, keeps every row and is
    covered by scenarios for all three commands. A real database with feature 001's schema exists locally.
+
+## Change after the feature passed P7 (2026-12-23 23:13 UTC)
+
+Real-data check (owner, via Claude under R17): loading real awards for 2026-12-01..07 gave 734 awards and
+750 suppliers, linked 340 by company number, 262 by name only, 148 unmatched, and **0 by name + postcode**.
+Cause: no supplier had a postcode stored. In real Contracts Finder data, supplier parties' `address` has only
+`streetAddress` (106 of 106 suppliers in a sample of 100 releases), and the postcode is inside it
+(100 of 106), e.g. "1 Example Street, Exampletown, AB1 2CD".
+
+Change: when a party's `address.postalCode` is missing or empty, take the postcode from `streetAddress`: the
+last substring in UK postcode format (outward code, optional space, inward code), case-insensitive, and
+store it in `postcode` (and normalised in `postcode_key` as before). If `postalCode` is present it wins.
+`links stats` shows how many suppliers have a postcode. Add fixtures and scenarios where the postcode is
+only inside `streetAddress`, at the end and in the middle, and where there is none.
