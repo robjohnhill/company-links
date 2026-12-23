@@ -27,3 +27,4 @@
 - 2026-12-23T21:18:24+00:00 next: GATE2
 - 2026-12-23T21:18:24+00:00 GATE2: start spec-critic (opus), cap 19.08
 - 2026-12-23T21:19:14+00:00 GATE2: spec-critic ok cost 0.44
+- 2026-12-23T21:19:14+00:00 P2 Design spec: PASS
