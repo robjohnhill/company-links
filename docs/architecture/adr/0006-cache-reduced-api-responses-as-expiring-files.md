@@ -1,9 +1,9 @@
 ---
 id: ADR-0006
 title: Cache Companies House API responses as reduced, expiring files
-status: draft
+status: approved
 owner:
-approved_by:
+approved_by: robjohnhill
 supersedes:
 date: 2026-12-23
 ---

@@ -1,9 +1,9 @@
 ---
 id: deployment
 title: company-links deployment spec
-status: draft
+status: approved
 owner: rob
-approved_by:
+approved_by: robjohnhill
 supersedes:
 ---
 
