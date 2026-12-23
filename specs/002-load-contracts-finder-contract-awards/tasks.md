@@ -78,7 +78,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: T2, T7
   - Done when: a missing or empty `postalCode` is replaced by the street postcode of `streetAddress`, or null where there is none; `links stats` prints `Suppliers with a postcode: <n>` after a successful contracts load; unit tests cover both requirements; lint clean
 
-- [ ] **T16: Fixture award service: postcodes only in the street address** `REQ-CON-042` `REQ-NFR-003`
+- [x] **T16: Fixture award service: postcodes only in the street address** `REQ-CON-042` `REQ-NFR-003`
   - Track: dev
   - Files: scripts/serve_awards.py, tests/test_serve_awards.py, docs/scripts.md
   - Depends on: T8
