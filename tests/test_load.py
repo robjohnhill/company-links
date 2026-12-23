@@ -9,7 +9,8 @@ from unittest import mock
 
 import duckdb
 
-from links.companies import load
+from links.companies import load, snapshot
+from links.companies.diagnose import RowCheck
 from links.companies.load import load_companies
 from links.companies.snapshot import REQUIRED_COLUMNS
 from links.errors import LinksError
@@ -85,7 +86,7 @@ class LoadTest(unittest.TestCase):
         for path in (self.write(body), zipped):
             with self.subTest(path.suffix):
                 self.db.unlink(missing_ok=True)
-                self.assertEqual(load_companies(self.db, path), (2, 0))
+                self.assertEqual(load_companies(self.db, path), (2, 0, 0))
                 day = date(2026, 12, 1)
                 self.assertEqual(self.contents()[0], [
                     ("TS000001", "ALPHA TEST LTD", "Active", "Private", None, None,
@@ -99,7 +100,7 @@ class LoadTest(unittest.TestCase):
     def test_zero_byte_database_counts_as_missing(self):
         self.db.parent.mkdir()
         self.db.touch()
-        self.assertEqual(self.load(record()), (1, 0))
+        self.assertEqual(self.load(record()), (1, 0, 0))
 
     # REQ-CH-009: the CSV dialect, with LF and CRLF
     def test_dialect(self):
@@ -110,7 +111,7 @@ class LoadTest(unittest.TestCase):
                 with self.subTest(eol=eol, bom=bom):
                     path = self.write(body, eol=eol)
                     path.write_bytes(bom + path.read_bytes())
-                    self.assertEqual(load_companies(self.db, path), (2, 0))
+                    self.assertEqual(load_companies(self.db, path), (2, 0, 0))
                     self.assertEqual(
                         self.query("SELECT name FROM companies ORDER BY company_number"),
                         [(f'ALPHA, "TEST"{eol}LTD',), ("Ŵ TEST LTD",)])
@@ -130,7 +131,7 @@ class LoadTest(unittest.TestCase):
                         *filler[count:count + 100]])
         path = self.write(body, eol="\r\n")
         self.assertEqual(path.read_bytes()[boundary:boundary + 2], b"\r\n")
-        self.assertEqual(load_companies(self.db, path), (count + 101, 0))
+        self.assertEqual(load_companies(self.db, path), (count + 101, 0, 0))
         self.assertEqual(
             self.query("SELECT name FROM companies WHERE company_number = 'TS999999'"),
             [(name + "\r\nLTD",)])
@@ -189,10 +190,10 @@ class LoadTest(unittest.TestCase):
         self.load(body)
         companies, runs = self.contents()
         self.assertEqual(len(companies), 2)
-        self.assertEqual([run[:5] for run in runs],
-                         [("companies", NEW, date(2026, 12, 1), 2, 0)] * 2)
+        self.assertEqual([run[:6] for run in runs],
+                         [("companies", NEW, date(2026, 12, 1), 2, 0, 0)] * 2)
         for run in runs:
-            self.assertLessEqual(run[5], run[6])
+            self.assertLessEqual(run[6], run[7])
 
     # REQ-CH-016
     def test_finish_is_never_before_start(self):
@@ -220,7 +221,7 @@ class LoadTest(unittest.TestCase):
     # REQ-CH-026
     def test_rows_without_a_number_are_rejected_and_counted(self):
         body = record("TS000001") + record("") + record("  ")
-        self.assertEqual(self.load(body), (1, 2))
+        self.assertEqual(self.load(body), (1, 2, 0))
         self.assertEqual(self.query('SELECT "rows", rejected_rows FROM load_runs'), [(1, 2)])
         self.assertEqual(self.query("SELECT company_number FROM companies"), [("TS000001",)])
 
@@ -273,6 +274,11 @@ class LoadTest(unittest.TestCase):
                     self.assert_fails_unchanged(
                         self.write(good.encode() + row, eol=eol), f"line 3: {cause}")
 
+    def no_row_check(self):
+        """A row check that passes everything, to reach DuckDB's own checks."""
+        passed = RowCheck(HEADER, 1, None, 0)
+        return mock.patch.object(snapshot, "check_rows", return_value=passed)
+
     # REQ-CH-017 REQ-CH-029
     def test_duckdb_rejects_what_the_row_check_misses(self):
         self.load(record(), OLD)
@@ -282,8 +288,7 @@ class LoadTest(unittest.TestCase):
             "date": record("TS000778", "OTTER", IncorporationDate="31/02/2001").encode(),
         }
         for label, row in rows.items():
-            with self.subTest(label), mock.patch.object(load, "first_bad_row",
-                                                        return_value=None):
+            with self.subTest(label), self.no_row_check():
                 error = self.assert_fails_unchanged(self.write(good + row))
                 self.assertIsInstance(error, duckdb.Error)
                 self.assertNotIsInstance(error, LinksError)
@@ -294,7 +299,7 @@ class LoadTest(unittest.TestCase):
         path = self.write(record("TS000777", "VERMILION").encode() + b"OTTER,TS000777\n")
         for patched in (False, True):
             out, err = io.StringIO(), io.StringIO()
-            check = (mock.patch.object(load, "first_bad_row", return_value=None)
+            check = (self.no_row_check()
                      if patched else mock.patch.object(load, "_FEED", "companies"))
             with check, mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
                 code = main(["load", "companies", "--file", str(path), "--db", str(self.db)])
@@ -334,8 +339,88 @@ class LoadTest(unittest.TestCase):
                 raise duckdb.IOException("checkpoint")
 
         with mock.patch.object(load, "connect", FailingClose):
-            self.assertEqual(self.load(record()), (1, 0))
+            self.assertEqual(self.load(record()), (1, 0, 0))
         self.assertEqual(self.query("SELECT count(*) FROM companies"), [(1,)])
+
+    # REQ-CH-030 REQ-CH-016: loaded, counted and recorded, from CSV and zip
+    def test_split_record_is_joined(self):
+        body = (split(record("TS000001", CompanyStatus="Active"))
+                + record("TS000002") + split(record("")))
+        for eol in ("\n", "\r\n"):
+            for path in self.both(body, eol):
+                with self.subTest(path.suffix, eol=eol):
+                    source = path.read_bytes()
+                    self.db.unlink(missing_ok=True)
+                    # The joined row with no company number is rejected.
+                    self.assertEqual(load_companies(self.db, path), (2, 1, 2))
+                    self.assertEqual(
+                        self.query("SELECT company_number, status FROM companies "
+                                   "ORDER BY 1"),
+                        [("TS000001", "Active"), ("TS000002", "")])
+                    self.assertEqual(
+                        self.query('SELECT source_file, "rows", rejected_rows, '
+                                   "repaired_rows FROM load_runs"),
+                        [(path.name, 2, 1, 2)])
+                    self.assertEqual(path.read_bytes(), source)
+                    self.assert_no_work_left()
+
+    # REQ-CH-031: empty lines, before the header too, through DuckDB
+    def test_empty_lines_are_ignored(self):
+        body = "\n" + record("TS000001") + "\n\n" + record("TS000002") + "\n\n"
+        for eol in ("\n", "\r\n"):
+            for lead in (0, 1, 3):
+                for bom in (b"", b"\xef\xbb\xbf"):
+                    for path in self.both(body, eol, bom + eol.encode() * lead):
+                        with self.subTest(path.suffix, eol=eol, lead=lead, bom=bom):
+                            self.db.unlink(missing_ok=True)
+                            self.assertEqual(load_companies(self.db, path), (2, 0, 0))
+                            self.assertEqual(
+                                self.query("SELECT company_number FROM companies "
+                                           "ORDER BY 1"),
+                                [("TS000001",), ("TS000002",)])
+
+    # REQ-CH-028 REQ-CH-031: line numbers count the source file's empty lines
+    def test_line_after_empty_lines_and_a_split(self):
+        self.load(record(), OLD)
+        body = "\n" + split(record("TS000001")) + "OTTER,TS000777\n"
+        for eol in ("\n", "\r\n"):
+            for path in self.both(body, eol):
+                with self.subTest(path.suffix, eol=eol):
+                    source = path.read_bytes()
+                    self.assert_fails_unchanged(path, "line 5: too few fields")
+                    self.assertEqual(path.read_bytes(), source)
+            with self.subTest("lead", eol=eol):
+                path = self.write("OTTER,TS000777\n", eol=eol)
+                path.write_bytes(eol.encode() * 2 + path.read_bytes())
+                self.assert_fails_unchanged(path, "line 4: too few fields")
+
+    # REQ-CH-017 REQ-CH-030: a failure after the repaired copy was written
+    def test_failure_after_a_repair_changes_nothing(self):
+        self.load(record(), OLD)
+        body = split(record("TS000001")) + record("TS000001")
+        for path in self.both(body, "\n"):
+            with self.subTest(path.suffix):
+                source = path.read_bytes()
+                self.assert_fails_unchanged(path, "duplicate company number TS000001")
+                self.assertEqual(path.read_bytes(), source)
+
+    def both(self, body, eol, prefix=b""):
+        """The snapshot as a plain CSV and as a zip."""
+        path = self.write(body, eol=eol)
+        path.write_bytes(prefix + path.read_bytes())
+        zipped = path.with_suffix(".zip")
+        with zipfile.ZipFile(zipped, "w") as archive:
+            archive.writestr("member.csv", path.read_bytes())
+        return path, zipped
+
+    def assert_no_work_left(self):
+        self.assertEqual([p.name for p in self.db.parent.iterdir()], [self.db.name])
+
+
+def split(row, tail=3):
+    """A record broken before its last `tail` fields (design 4.5)."""
+    fields = row.rstrip("\n").split(",")
+    return ",".join(fields[:-tail]) + "\n," + ",".join(fields[-tail:]) + "\n"
 
 
 if __name__ == "__main__":

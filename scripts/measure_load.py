@@ -22,7 +22,8 @@ from pathlib import Path
 TIME_LIMIT_SECONDS = 600.0
 MEMORY_LIMIT_BYTES = 4 * 10**9
 SRC = Path(__file__).resolve().parent.parent / "src"
-_COUNTS = re.compile(r"^loaded (\d+) rows, rejected (\d+) rows$", re.MULTILINE)
+_COUNTS = re.compile(r"^loaded (\d+) rows, rejected (\d+) rows"
+                     r"(?:, (\d+) repaired)?$", re.MULTILINE)
 
 
 def run_load(command: list[str]) -> tuple[int, str, float, int]:
@@ -67,6 +68,8 @@ def main(
     if counts:
         print(f"rows loaded: {counts[1]}")
         print(f"rows rejected: {counts[2]}")
+        if counts[3]:
+            print(f"rows repaired: {counts[3]}")
     print(f"seconds: {seconds:.1f}")
     print(f"peak resident memory: {peak / 10**6:.0f} MB")
 

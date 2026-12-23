@@ -29,6 +29,7 @@ _SCHEMA = (
         snapshot_date DATE,
         "rows" BIGINT,
         rejected_rows BIGINT,
+        repaired_rows BIGINT DEFAULT 0,
         started_at TIMESTAMP,
         finished_at TIMESTAMP
     )

@@ -37,8 +37,9 @@ def _download_companies(args: argparse.Namespace) -> None:
 def _load_companies(args: argparse.Namespace) -> None:
     from links.companies.load import load_companies
 
-    rows, rejected = load_companies(db_path(args.db), Path(args.file))
-    print(f"loaded {rows} rows, rejected {rejected} rows")
+    rows, rejected, repaired = load_companies(db_path(args.db), Path(args.file))
+    suffix = f", {repaired} repaired" if repaired else ""
+    print(f"loaded {rows} rows, rejected {rejected} rows{suffix}")
 
 
 def _stats(args: argparse.Namespace) -> None:
