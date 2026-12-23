@@ -55,7 +55,7 @@ requirement of an earlier feature changes.
   - Note: review-spec Gate 2: join one `companies` row per company number, with a left join, so that a repeated or missing company neither duplicates nor drops a match
   - Flags: complex
 
-- [ ] **T7: Stats: officer and match counts** `REQ-DISQ-045` `REQ-DISQ-046` `REQ-DISQ-047` `REQ-DISQ-062`
+- [x] **T7: Stats: officer and match counts** `REQ-DISQ-045` `REQ-DISQ-046` `REQ-DISQ-047` `REQ-DISQ-062`
   - Track: dev
   - Files: src/links/stats.py, tests/test_stats.py
   - Depends on: T1
