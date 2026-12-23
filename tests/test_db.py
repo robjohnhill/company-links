@@ -6,6 +6,9 @@ import duckdb
 
 from links.db import connect, init_schema
 
+DISQUALIFICATION_TABLES = ("officers", "disqualified_officers", "disqualifications",
+                           "permissions_to_act", "disqualification_matches")
+
 
 class DbTests(unittest.TestCase):
     def setUp(self):
@@ -61,11 +64,53 @@ class DbTests(unittest.TestCase):
             ("confidence", "DOUBLE"), ("unmatched_reason", "VARCHAR"),
             ("companies_snapshot_date", "DATE")])
 
+    # REQ-DISQ-001
+    def test_disqualification_tables(self):
+        con = self.open()
+        init_schema(con)
+        text, date, integer = "VARCHAR", "DATE", "INTEGER"
+        self.assertEqual(self.columns(con, "officers"), [
+            ("company_number", text), ("officer_id", text), ("name", text),
+            ("officer_role", text), ("appointed_on", date), ("birth_month", integer),
+            ("birth_year", integer), ("name_key", text), ("fetched_at", "TIMESTAMP")])
+        self.assertEqual(self.columns(con, "disqualified_officers"), [
+            ("officer_id", text), ("name", text), ("birth_month", integer),
+            ("birth_year", integer), ("name_key", text), ("fetched_at", "TIMESTAMP")])
+        self.assertEqual(self.columns(con, "disqualifications"), [
+            ("officer_id", text), ("position", integer), ("case_identifier", text),
+            ("disqualified_from", date), ("disqualified_until", date),
+            ("disqualified_until_unreadable", "BOOLEAN"),
+            ("company_names", "VARCHAR[]")])
+        self.assertEqual(self.columns(con, "permissions_to_act"), [
+            ("officer_id", text), ("company_name", text), ("granted_on", date),
+            ("expires_on", date), ("court_name", text)])
+        self.assertEqual(self.columns(con, "disqualification_matches"), [
+            ("company_number", text), ("appointment_officer_id", text),
+            ("officer_role", text), ("appointed_on", date),
+            ("disqualified_officer_id", text), ("position", integer),
+            ("name_key", text), ("birth_month", integer), ("birth_year", integer),
+            ("method", text), ("status", text)])
+
+    # REQ-DISQ-001
+    def test_repeated_init_keeps_disqualification_rows(self):
+        con = self.open()
+        init_schema(con)
+        for table in DISQUALIFICATION_TABLES:
+            column = "company_number" if table in (
+                "officers", "disqualification_matches") else "officer_id"
+            con.execute(f"INSERT INTO {table} ({column}) VALUES ('X')")
+        init_schema(con)
+        for table in DISQUALIFICATION_TABLES:
+            with self.subTest(table=table):
+                self.assertEqual(con.execute(f"SELECT count(*) FROM {table}").fetchone(),
+                                 (1,))
+
     def earlier_schema(self):
         """A database as feature 001 left it, holding one row in each table."""
         con = self.open()
         init_schema(con)
-        for table in ("contracts", "contract_suppliers", "supplier_company_links"):
+        for table in ("contracts", "contract_suppliers", "supplier_company_links",
+                      *DISQUALIFICATION_TABLES):
             con.execute(f"DROP TABLE {table}")
         con.execute("ALTER TABLE load_runs DROP COLUMN suppliers_without_id")
         con.execute("INSERT INTO companies (company_number) VALUES ('TS000001')")
@@ -91,7 +136,7 @@ class DbTests(unittest.TestCase):
         new = self.open(self.dir / "new.duckdb")
         init_schema(new)
         for table in ("companies", "load_runs", "contracts", "contract_suppliers",
-                      "supplier_company_links"):
+                      "supplier_company_links", *DISQUALIFICATION_TABLES):
             with self.subTest(table=table):
                 self.assertEqual(self.columns(upgraded, table), self.columns(new, table))
 
