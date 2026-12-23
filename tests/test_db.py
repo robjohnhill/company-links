@@ -38,7 +38,62 @@ class DbTests(unittest.TestCase):
             ("feed", "VARCHAR"), ("source_file", "VARCHAR"), ("snapshot_date", "DATE"),
             ("rows", "BIGINT"), ("rejected_rows", "BIGINT"),
             ("repaired_rows", "BIGINT"),
-            ("started_at", "TIMESTAMP"), ("finished_at", "TIMESTAMP")])
+            ("started_at", "TIMESTAMP"), ("finished_at", "TIMESTAMP"),
+            ("suppliers_without_id", "BIGINT")])
+
+    # REQ-CON-001
+    def test_contract_tables(self):
+        con = self.open()
+        init_schema(con)
+        self.assertEqual(self.columns(con, "contracts"), [
+            ("ocid", "VARCHAR"), ("award_id", "VARCHAR"), ("release_id", "VARCHAR"),
+            ("release_date", "TIMESTAMP"), ("title", "VARCHAR"),
+            ("buyer_name", "VARCHAR"), ("status", "VARCHAR"), ("award_date", "DATE"),
+            ("value_amount", "DECIMAL(18,2)"), ("value_currency", "VARCHAR")])
+        self.assertEqual(self.columns(con, "contract_suppliers"), [
+            (name, "VARCHAR") for name in (
+                "ocid", "award_id", "supplier_id", "name", "postcode",
+                "identifier_scheme", "identifier_id", "coh_number", "name_key",
+                "postcode_key")])
+        self.assertEqual(self.columns(con, "supplier_company_links"), [
+            ("ocid", "VARCHAR"), ("award_id", "VARCHAR"), ("supplier_id", "VARCHAR"),
+            ("company_number", "VARCHAR"), ("method", "VARCHAR"),
+            ("confidence", "DOUBLE"), ("unmatched_reason", "VARCHAR"),
+            ("companies_snapshot_date", "DATE")])
+
+    def earlier_schema(self):
+        """A database as feature 001 left it, holding one row in each table."""
+        con = self.open()
+        init_schema(con)
+        for table in ("contracts", "contract_suppliers", "supplier_company_links"):
+            con.execute(f"DROP TABLE {table}")
+        con.execute("ALTER TABLE load_runs DROP COLUMN suppliers_without_id")
+        con.execute("INSERT INTO companies (company_number) VALUES ('TS000001')")
+        con.execute('INSERT INTO load_runs (feed, "rows") VALUES (\'companies\', 1)')
+        return con
+
+    # REQ-CON-019, REQ-CON-034, REQ-CON-038
+    def test_upgrade_keeps_rows(self):
+        con = self.earlier_schema()
+        init_schema(con)
+        init_schema(con)
+        self.assertEqual(con.execute("SELECT company_number FROM companies").fetchall(),
+                         [("TS000001",)])
+        self.assertEqual(
+            con.execute('SELECT feed, "rows", suppliers_without_id FROM load_runs').fetchall(),
+            [("companies", 1, 0)])
+        self.assertEqual(con.execute("SELECT count(*) FROM contracts").fetchone(), (0,))
+
+    # REQ-CON-034
+    def test_upgraded_and_new_databases_have_the_same_columns(self):
+        upgraded = self.earlier_schema()
+        init_schema(upgraded)
+        new = self.open(self.dir / "new.duckdb")
+        init_schema(new)
+        for table in ("companies", "load_runs", "contracts", "contract_suppliers",
+                      "supplier_company_links"):
+            with self.subTest(table=table):
+                self.assertEqual(self.columns(upgraded, table), self.columns(new, table))
 
     # REQ-CH-002
     def test_repeated_init_keeps_rows(self):

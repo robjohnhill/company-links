@@ -64,13 +64,14 @@ class CliTests(unittest.TestCase):
             with self.subTest(args=args):
                 self.assertEqual(run(*args)[0], 2)
 
-    # REQ-CH-001
+    # REQ-CH-001, REQ-CON-001
     def test_db_init_creates_tables(self):
         code, out, _ = run("db", "init")
         self.assertEqual((code, out), (0, "database ready\n"))
         with duckdb.connect("data/links.duckdb", read_only=True) as con:
             tables = {row[0] for row in con.execute("SHOW TABLES").fetchall()}
-        self.assertEqual(tables, {"companies", "load_runs"})
+        self.assertEqual(tables, {"companies", "load_runs", "contracts",
+                                  "contract_suppliers", "supplier_company_links"})
 
     # REQ-CH-003
     def test_db_precedence_and_position(self):
