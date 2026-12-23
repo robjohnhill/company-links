@@ -54,7 +54,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: the commands, options, date and base URL checks, output lines, error lines and help of design 4.1 work; bad input opens no database and sends no request; handlers import their modules lazily so unit tests fake them through `sys.modules`; lint clean
 
-- [ ] **T7: Stats: contract counts, link coverage and link age** `REQ-CON-026` `REQ-CON-040` `REQ-CON-041` `REQ-CH-021`
+- [x] **T7: Stats: contract counts, link coverage and link age** `REQ-CON-026` `REQ-CON-040` `REQ-CON-041` `REQ-CH-021`
   - Track: dev
   - Files: src/links/stats.py, tests/test_stats.py
   - Depends on: T1
