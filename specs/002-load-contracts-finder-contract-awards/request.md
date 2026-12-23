@@ -67,3 +67,11 @@ Answers to Gate 1 (owner, via Claude under R17):
 5. Privacy risk accepted: storing supplier name, postcode and identifiers is needed for linking; the
    source is public (Open Government Licence); street addresses and contact points are not stored; CI and
    stats output counts only. Note it as a decision in requirements.md.
+
+## Clarification from @robjohnhill (owner, via Claude under R17) 2026-12-23 22:31 UTC
+
+Answers to Gate 1 attempt 2 (owner, via Claude under R17):
+1. Fix the fifth example of "Releases are ranked by full timestamp, then by id": the undated `rel-1`
+   loaded after dated `rel-9` must keep value 100 (REQ-CON-032). Keep the case; add an expected-value column.
+2. Migration risk accepted: adding `suppliers_without_id` to `load_runs` is additive, keeps every row and is
+   covered by scenarios for all three commands. A real database with feature 001's schema exists locally.
