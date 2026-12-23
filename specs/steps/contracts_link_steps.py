@@ -1,10 +1,12 @@
-"""Upgrade, database creation, linking, re-link and stats steps (task T13).
+"""Upgrade, database creation, linking, re-link and stats steps (tasks T13, T15).
 
 Also the two contracts steps of feature 001's "A contracts load does not change
 the company load counts". Shared contract steps are in
 contracts_common_steps.py; the fixture service and awards are in
 contracts_support.py.
 """
+import re
+
 import duckdb
 from behave import given, then, when
 
@@ -113,6 +115,48 @@ def service_with_one_supplier(context, name, postcode, coh):
     release = contracts.release("ocds-link-1", "release-link-1", "2026-12-01T09:00:00Z",
                                 awards=[award], parties=[party])
     contracts.start(context, [[release]])
+
+
+@given('a loaded company snapshot with "{name:Quoted}", number "{number:Quoted}", postcode '
+       '"{postcode:Quoted}"')
+def snapshot_with_one_company(context, name, number, postcode):
+    support.load_database(context, NEWER_DATE, [support.company(
+        number, CompanyName=name, **{"RegAddress.PostCode": postcode})])
+
+
+@given('a fixture search service with a supplier "{name:Quoted}" with no postalCode, no GB-COH '
+       'and streetAddress "{street:Quoted}"')
+def service_with_street_only_supplier(context, name, street):
+    party = contracts.party("party-street", name, street=street)
+    award = contracts.award("award-street",
+                            suppliers=[contracts.supplier("party-street", name)])
+    contracts.start(context, [[contracts.release(
+        "ocds-street-1", "release-street-1", "2026-12-01T09:00:00Z",
+        awards=[award], parties=[party])]])
+
+
+@then('its link has method "{method:Quoted}" and company_number "{number:Quoted}"')
+def link_method_and_number(context, method, number):
+    actual = support.query(context,
+                           "SELECT method, company_number FROM supplier_company_links")
+    assert actual == [(method, number)], f"links {actual}, expected {[(method, number)]}"
+
+
+@given("a fixture search service with one award of {count:d} suppliers:")
+def service_with_suppliers_by_address(context, count):
+    addresses = list(context.table)
+    assert len(addresses) == count, f"{len(addresses)} rows for {count} suppliers"
+    suppliers, parties = [], []
+    for n, row in enumerate(addresses, 1):
+        supplier_id, name = f"party-address-{n}", f"Wrenquill Invented {n} Ltd"
+        suppliers.append(contracts.supplier(supplier_id, name))
+        # An empty cell leaves the key out.
+        parties.append(contracts.party(supplier_id, name,
+                                       postcode=row["postalCode"] or None,
+                                       street=row["streetAddress"] or None))
+    contracts.start(context, [[contracts.release(
+        "ocds-address-1", "release-address-1", "2026-12-01T09:00:00Z", parties=parties,
+        awards=[contracts.award("award-address", suppliers=suppliers)])]])
 
 
 def optional(text):
@@ -232,6 +276,17 @@ def no_detail_in_output(context):
     snapshot = {row[column] for row in contracts.fixture_companies()
                 for column in ("CompanyName", "CompanyNumber", "RegAddress.PostCode")}
     contracts.assert_not_in_output(context, snapshot | contracts.release_values(context))
+
+
+@then("the output contains no name or postcode from the releases")
+def no_name_or_postcode_in_output(context):
+    result = context.result
+    assert result.returncode == 0, f"command exited {result.returncode}: {result.stderr}"
+    values = contracts.release_values(context, {"name", "postalCode", "streetAddress"})
+    # Every fixture postcode is in the ZZ test area, also those inside a street address.
+    values |= {found for value in values
+               for found in re.findall(r"ZZ[0-9] [0-9]ZZ", value)}
+    contracts.assert_not_in_output(context, values)
 
 
 # Feature 001: "A contracts load does not change the company load counts" (REQ-CH-021)

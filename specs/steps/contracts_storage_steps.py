@@ -169,6 +169,33 @@ def supplier_has_null_fields(context):
     assert_values(actual, **dict.fromkeys(columns))
 
 
+# Postcode from the street address (REQ-CON-042)
+
+def serve_address(context, postcode, street):
+    """A postcode of None leaves postalCode out; "" sends it empty."""
+    serve_supplier(context, postcode=postcode, street=street)
+
+
+@given('a fixture search service with a supplier whose postalCode is {state:w} and '
+       'streetAddress is "{street:Quoted}"')
+def service_with_no_postal_code(context, state, street):
+    assert state in ("missing", "empty"), f"unknown postalCode state {state!r}"
+    serve_address(context, None if state == "missing" else "", street)
+
+
+@given('a fixture search service with a supplier whose postalCode is "{postcode:Quoted}" and '
+       'streetAddress is "{street:Quoted}"')
+def service_with_postal_code_and_street(context, postcode, street):
+    serve_address(context, postcode, street)
+
+
+@then('the supplier row has postcode "{postcode:Quoted}" and postcode_key '
+      '"{postcode_key:Quoted}"')
+def supplier_row_postcode(context, postcode, postcode_key):
+    actual = only_row(context, "contract_suppliers", ("postcode", "postcode_key"))
+    assert_values(actual, postcode=postcode or None, postcode_key=postcode_key or None)
+
+
 # Suppliers without a party or an id
 
 @given('a fixture search service with an award whose supplier "{name:Quoted}" has no entry '
