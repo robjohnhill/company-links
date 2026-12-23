@@ -47,7 +47,7 @@ requirement of an earlier feature changes.
   - Depends on: T1
   - Done when: `ResponseCache` and `Entry` follow design 2 and 4.4, including `discard`, `purge` and its warning line; unit tests cover the "Cache" row of design 4.10 (age limits, `max_age_days` 0, purge of all three kinds, other raw downloads untouched, corrupt entry, hashed paths); lint clean
 
-- [ ] **T6: Match query and rebuild** `REQ-DISQ-029` `REQ-DISQ-030` `REQ-DISQ-031` `REQ-DISQ-032` `REQ-DISQ-033` `REQ-DISQ-034` `REQ-DISQ-059` `REQ-NFR-004`
+- [x] **T6: Match query and rebuild** `REQ-DISQ-029` `REQ-DISQ-030` `REQ-DISQ-031` `REQ-DISQ-032` `REQ-DISQ-033` `REQ-DISQ-034` `REQ-DISQ-059` `REQ-NFR-004`
   - Track: dev
   - Files: src/links/disqualified/match.py, tests/test_disqualified_match.py
   - Depends on: T1
