@@ -172,9 +172,26 @@ exception's text, and none is chained (REQ-CON-028).
   2. Without: if exactly one party has role `supplier`, the same `name` (exact)
      and an `id`, use that party and `id`. Otherwise
      `supplier_id = <ocid>/<award id>/<position>`, `generated = True`, no party.
-  3. With a party: `name`, `address.postalCode`, `identifier.scheme`,
-     `identifier.id` come from it. Without: `name` from the entry, the rest null.
+  3. With a party: `name`, `identifier.scheme`, `identifier.id` come from it,
+     and `postcode` as below. Without: `name` from the entry, the rest null.
   4. Repeated `supplier_id` in one award: the first is kept.
+- **`postcode`** (REQ-CON-042): the text value of the party's
+  `address.postalCode` if it is not null, unchanged, even when it is not a UK
+  postcode (or is only spaces). Otherwise the street postcode of
+  `address.streetAddress`: the last match of this `re` pattern, compiled with
+  no flags, or null if there is none:
+
+  ```
+  (?<![^\W_])[A-Za-z]{1,2}[0-9][A-Za-z0-9]? ?[0-9][A-Za-z]{2}(?![^\W_])
+  ```
+
+  The matched text is stored as written (case and spacing kept). The lookarounds
+  reject a match touching a letter or digit, including non-ASCII ones;
+  punctuation and `_` are allowed. Only one ordinary space may separate the two
+  parts (not two, a tab or a line break). Letter classes are explicit because
+  `re.IGNORECASE` would also match some non-ASCII letters. No other address
+  field is searched. The street address is not held in `Supplier`, stored or
+  printed.
 - **`coh_number`:** look at the party's `identifier`, then each of
   `additionalIdentifiers` in order. Take the first with `scheme` exactly `GB-COH`
   whose id is non-empty after: strip, upper-case, remove a leading `GB-COH-`,
@@ -233,6 +250,7 @@ with no contract tables and no `suppliers_without_id`.
 ```
 Contracts: <n>
 Awarded suppliers: <n>
+Suppliers with a postcode: <n>
 Linked by company_number: <n>
 Linked by name_postcode: <n>
 Linked by name: <n>
@@ -240,6 +258,9 @@ Unmatched: <n>
 Links made against snapshot: <YYYY-MM-DD|none>
 links are older than the companies snapshot: run `links link suppliers`
 ```
+
+`Suppliers with a postcode` counts `contract_suppliers` rows whose `postcode` is
+neither null nor empty, whether or not it is a UK postcode (REQ-CON-043).
 
 The date is `none` if there are no links or any has a null date, else the minimum.
 The last line appears only if `companies` has a snapshot date and some link's
@@ -253,9 +274,11 @@ The last line appears only if `companies` has a snapshot date and some link's
 - **Body shape:** `{"releases": [{"ocid", "id", "date", "tag": ["award"],
   "tender": {"title"}, "buyer": {"name"}, "parties": [{"id", "name", "roles",
   "identifier": {"scheme", "id"}, "additionalIdentifiers": [...],
-  "address": {"postalCode"}}], "awards": [{"id", "status", "date",
+  "address": {"postalCode", "streetAddress"}}], "awards": [{"id", "status", "date",
   "value": {"amount", "currency"}, "suppliers": [{"id", "name"}]}]}],
   "links": {"next": url}}`. Omit `links` on the last page.
+- Addresses: a `postalCode` of "missing" (or an empty table cell) omits the key;
+  "empty" sends `""`. An empty expected `postcode` or `postcode_key` means null.
 - "Closes the connection halfway": send the full `Content-Length`, half the body,
   then close.
 - "Received no request" and "gaps" are checked from the server's own log; time
@@ -279,6 +302,7 @@ The last line appears only if `companies` has a snapshot date and some link's
 |---|---|
 | Requests | refused connection; failure on the first page; 3xx not followed; repeated `links.next`; `Retry-After` as seconds, HTTP date and rubbish (fake `sleep`); cut-off body |
 | Parsing | date-only and offset timestamps; offset award date; bad and huge amounts; repeated award id and supplier id; two no-id entries resolving to one party; party without an `id`; several `GB-COH` entries |
+| Street postcode | all six outward forms; mixed case; no space; two spaces, tab and line break do not match; letter or digit touching either end (non-ASCII too); `_` and punctuation allowed; last of several; `streetAddress` missing or not text; `postalCode` of only spaces or a number wins |
 | Load | write failure partway rolls everything back; skipped older award is in `rows` but not in `<s>` or `suppliers_without_id` |
 | Linking | re-link failing after the delete keeps the old links; null and empty keys never match |
 | Schema and stats | upgrade keeps rows; upgraded and new column order match; stats on a feature 001 database, file unchanged |
@@ -286,6 +310,10 @@ The last line appears only if `companies` has a snapshot date and some link's
 Existing tests that must change: `tests/test_db.py` (`load_runs` columns),
 `tests/test_cli.py` (table set after `db init`), `tests/test_stats.py` (inserted
 `load_runs` rows need `feed = 'companies'`).
+
+For the street postcode change: `tests/test_stats.py` (expected contract lines
+gain `Suppliers with a postcode`) and `tests/test_serve_awards.py` (the postcode
+is now in `streetAddress`).
 
 ## 5. Deployment impact
 None. No new dependency, secret, environment or build step: `urllib` and `json`
@@ -295,6 +323,12 @@ and `deploy/env.sh cmd` already passes `LINKS_DB` and uses host networking.
 
 The existing local database is upgraded in place by the first `db init`,
 `load contracts`, `link suppliers` or `load companies`. No manual step.
+
+Street postcodes need no schema change. Awards already stored gain them only when
+loaded again (street addresses are not kept, so `link suppliers` cannot add
+them): after release, re-run `scripts/refresh_contracts.sh` for each range
+already loaded. An equally ranked release replaces the stored award
+(REQ-CON-015), so the same range is enough.
 
 ## 6. Requirement mapping
 | REQ-ID | Components |
@@ -340,6 +374,8 @@ The existing local database is upgraded in place by the first `db init`,
 | REQ-CON-039 | `contracts/link.py` |
 | REQ-CON-040 | `stats.py` |
 | REQ-CON-041 | `stats.py` |
+| REQ-CON-042 | `contracts/parse.py`, `scripts/serve_awards.py` |
+| REQ-CON-043 | `stats.py` |
 | REQ-NFR-003 | `contracts/load.py`, `contracts/link.py`, `scripts/serve_awards.py`, `scripts/measure_contracts.py` |
 
 ## 7. Risks
@@ -348,6 +384,8 @@ The existing local database is upgraded in place by the first `db init`,
 | The real service may throttle with a status other than 429 (possibly 403; not verified), which fails the load (REQ-CON-008) | Nothing is changed by a failure; load shorter ranges and re-run. Check on the first real run; if confirmed, change the requirement |
 | The real page size is small, so a long range means many requests and a late failure loses the whole run | Re-runs are idempotent; load shorter ranges |
 | Real field shapes differ from the fixtures (OCDS 1.0 and 1.1 mix) | Tolerant parsing: unexpected types become null or a rejected award, never a crash. Check counts on the first real run |
+| A street address may hold a reference or another site's code that looks like a postcode | Whole-token match, last one taken; a name + postcode link also needs the name to match, at confidence 0.8 |
+| Postcodes change some earlier results: a name-only link can become `name_postcode`, or unmatched as `ambiguous_name_postcode` | Intended (REQ-CON-022, 023); compare the `links stats` counts after reloading |
 | Name-only links can be wrong | Confidence 0.5, method stored; later reports must say "possible match" |
 | Suppliers can be sole traders (personal data) | Accepted at Gate 1; only the listed fields are kept, output is counts only, `data/` is git-ignored |
 | First schema migration, on a real local database | One additive `ALTER TABLE`; rows kept; unit and acceptance tests |
@@ -361,8 +399,8 @@ The existing local database is upgraded in place by the first `db init`,
 | `scripts/factory_cmd.py` | Unit, lint and acceptance checks | `python3 scripts/factory_cmd.py unit\|lint\|cucumber` | existing |
 | `scripts/make_snapshot.py` | Synthetic company snapshot | `python3 scripts/make_snapshot.py --rows 5500000 --out data/synthetic/BasicCompanyDataAsOneFile-2026-01-01.zip` | existing |
 | `scripts/refresh_companies.sh` | Monthly company run; **change:** run `links link suppliers` after the load, before stats, stopping on failure | `bash scripts/refresh_companies.sh` | existing, changes |
-| `scripts/refresh_contracts.sh` | Real-data contracts run on the owner's machine: load the range, then stats. Honours `LINKS_DB`; stops at the first failure; exit 2 with a usage line unless given two arguments | `bash scripts/refresh_contracts.sh 2026-12-01 2026-12-31` | new |
-| `scripts/serve_awards.py` | Local fixture search service with N synthetic awards in pages of 100, whose suppliers are drawn from `make_snapshot.row(n)` so every link method and unmatched occur; repeatable; no real data | `python3 scripts/serve_awards.py --awards 10000 [--companies 5500000] [--port 8000]` (prints the base URL, serves until Ctrl-C) | new |
+| `scripts/refresh_contracts.sh` | Real-data contracts run on the owner's machine: load the range, then stats. Honours `LINKS_DB`; stops at the first failure; exit 2 with a usage line unless given two arguments | `bash scripts/refresh_contracts.sh 2026-12-01 2026-12-31` | new; also used for the postcode reload (section 5), unchanged |
+| `scripts/serve_awards.py` | Local fixture search service with N synthetic awards in pages of 100, whose suppliers are drawn from `make_snapshot.row(n)` so every link method and unmatched occur; repeatable; no real data. **Change:** suppliers with an address give only `streetAddress`, ending in the postcode (`<i> Invented Street, Exampletown, <postcode>`), as the real service does, so end-to-end runs and the measurement exercise the extraction | `python3 scripts/serve_awards.py --awards 10000 [--companies 5500000] [--port 8000]` (prints the base URL, serves until Ctrl-C) | new |
 | `scripts/measure_contracts.py` | REQ-NFR-003: copy a database with companies loaded to a temporary directory beside it, serve awards, load them; print counts, seconds and peak resident memory only; exit 1 if the load fails, takes 120 s or more, or reaches 4 GB (Linux). Reuses `measure_load.run_load`; the source database is not changed | `python3 scripts/measure_contracts.py --db data/synthetic/links.duckdb [--awards 10000]` | new |
 
 Each new or changed script has unit tests and a row in `docs/scripts.md`. The

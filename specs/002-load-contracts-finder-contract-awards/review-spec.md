@@ -55,3 +55,14 @@ VERDICT: PASS
 - NOTE: For the design: a `postalCode` of spaces only is not "empty" as written, so it would win, give a null `postcode_key` and count as a postcode in stats. Treating it as empty would be safer. Two or more spaces, or a line break, inside a street postcode also prevent a match under the definition; check on real data whether that matters.
 - NOTE: For the design and unit tests: awards already in the owner's database gain postcodes only when loaded again, which relies on REQ-CON-015 replacing a release of equal rank. Add a unit test where a stored row with a null postcode gains one on reload, and repeat the real-data check afterwards.
 VERDICT: PASS
+
+## Gate 2 attempt 2
+- RISK: privacy: the design now stores a postcode for most real suppliers, and a sole trader's postcode can be a home postcode. The street address is not held in `Supplier`, stored or printed, and stats print counts only. The owner asked for this change and accepted storing supplier postcodes at Gate 1.
+- RISK: migrations: unchanged since attempt 1. `init_schema` adds `load_runs.suppliers_without_id` to existing databases with one additive `ALTER TABLE`, which the owner accepted. The postcode change needs no schema change.
+- NOTE: The design covers the postcode change (REQ-CON-042, REQ-CON-043). The pattern in 4.3 accepts the six outward forms of feature 001's UK postcode format, and by reading it gives the expected result for every row of the two postcode outlines. Its matches are always accepted by the existing `postcode_key_sql`, so an extracted postcode always gets a `postcode_key`.
+- NOTE: The change fits the existing code: `_supplier` in `contracts/parse.py`, one more count in `stats.py`, and the synthetic addresses in `serve_awards.py`. Linking and loading need no change, and ADR-0005 still holds.
+- NOTE: Reloading the same ranges does add postcodes to stored awards, because `contracts/load.py` rewrites an award of equal rank. The unit test asked for at Gate 1 attempt 4 (a stored supplier with a null postcode gains one on reload) is not in the list in 4.8; add it.
+- NOTE: A `postalCode` of only spaces wins over the street address, gives a null `postcode_key` and counts as a postcode in stats. This is now stated and tested, and it follows the wording of the requirement. If real data contains such values, treat them as empty through a requirement change.
+- NOTE: Two spaces, a tab or a line break inside a street postcode prevent a match, as the requirement defines. After the reload, compare `Suppliers with a postcode` with the owner's sample (about 94% of suppliers) to see whether this matters.
+- NOTE: Rolling back the postcode change is safe for the schema, but postcodes already stored stay until those awards are loaded again. The design does not describe rollback.
+VERDICT: PASS

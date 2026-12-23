@@ -1,0 +1,13 @@
+{
+  "gate": 2,
+  "approved": false,
+  "reasons": [
+    "risk critic: Gate 1: privacy: this change stores a postcode for most real suppliers, where before it stored none, and a sole trader's postcode can be a home postcode. The owner asked for it, and accepted storing supplier postcodes at attempt 1 (answer 5). The street address itself is still not stored, and stats print counts only.",
+    "risk critic: Gate 1: migrations: unchanged since attempt 3. REQ-CON-034 adds `suppliers_without_id` to `load_runs` in existing databases, and the owner accepted this. The postcode change adds no column or migration.",
+    "risk critic: Gate 2: privacy: the design now stores a postcode for most real suppliers, and a sole trader's postcode can be a home postcode. The street address is not held in `Supplier`, stored or printed, and stats print counts only. The owner asked for this change and accepted storing supplier postcodes at Gate 1.",
+    "risk critic: Gate 2: migrations: unchanged since attempt 1. `init_schema` adds `load_runs.suppliers_without_id` to existing databases with one additive `ALTER TABLE`, which the owner accepted. The postcode change needs no schema change."
+  ],
+  "questions": [],
+  "risky": true,
+  "lint": []
+}

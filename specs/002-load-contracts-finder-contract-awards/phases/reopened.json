@@ -2,6 +2,6 @@
   "reason": "Real-data check (owner, via Claude under R17): loading real awards for 2026-12-01..07 gave 734 awards and\n750 suppliers, linked 340 by company number, 262 by name only, 148 unmatched, and **0 by name + postcode**.\nCause: no supplier had a postcode stored. In real Contracts Finder data, supplier parties' `address` has only\n`streetAddress` (106 of 106 suppliers in a sample of 100 releases), and the postcode is inside it\n(100 of 106), e.g. \"1 Example Street, Exampletown, AB1 2CD\".\n\nChange: when a party's `address.postalCode` is missing or empty, take the postcode from `streetAddress`: the\nlast substring in UK postcode format (outward code, optional space, inward code), case-insensitive, and\nstore it in `postcode` (and normalised in `postcode_key` as before). If `postalCode` is present it wins.\n`links stats` shows how many suppliers have a postcode. Add fixtures and scenarios where the postcode is\nonly inside `streetAddress`, at the end and in the middle, and where there is none.",
   "at": "2026-12-23 23:13 UTC",
   "analyst": true,
-  "architect": false,
+  "architect": true,
   "planner": false
 }
