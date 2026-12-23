@@ -4,7 +4,12 @@
       "run": "analyst:P1",
       "usd": 0.5382,
       "at": "2026-12-23T23:35:29Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.6982,
+      "at": "2026-12-23T23:36:58Z"
     }
   ],
-  "total_usd": 0.5382
+  "total_usd": 1.2364
 }
