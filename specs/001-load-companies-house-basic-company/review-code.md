@@ -37,3 +37,39 @@ No other defects found:
 - **Script-first (REQ-SCR-012):** the three new scripts exist, are tested and have rows in `docs/scripts.md`.
 
 VERDICT: FAIL
+
+## Attempt 2
+
+Checked: the diff `main...HEAD` (at `771ef60`), concentrating on the fix `7ddd81c`. Unit tests 99/99, lint clean,
+acceptance 78/78 (1 `@manual` skipped). Extra probes used synthetic data only.
+
+The blocking finding of attempt 1 is fixed: `src/links/companies/load.py:101` (REQ-CH-009, REQ-NFR-001) now reads with
+`parallel = false`.
+- **Boundary cases:** 36 files with a quoted line break near byte 8,000,000, 16,000,000 or 32,000,000 (LF and CRLF)
+  all loaded, with every name and number equal to the source. So did 8 random 200,000-row files.
+- **Regression test:** `tests/test_load.py:119` fails when `parallel = false` is removed, so it does guard the fix.
+- **No lost rows:** ADR-0003 warns that a serial scan with `null_padding` can drop a cut-off row. This load does not use
+  `null_padding`. Cutting the last row at every byte gave either a `line 3` error or both rows loaded.
+- **Limits:** `scripts/measure_load.py` on 5.5 million synthetic rows took 73.8 s with a 2,334 MB peak, inside
+  REQ-NFR-001 and REQ-NFR-002.
+
+Findings (the first three are carried over from attempt 1, not yet addressed):
+
+- NON-BLOCKING: `src/links/companies/diagnose.py:35` (REQ-CH-009, REQ-CH-028): an empty line before the header still makes
+  a good file fail with `line 2: invalid date in IncorporationDate` (reproduced). Design 4.3 says wholly empty lines are
+  ignored. Track "header seen" instead of `start > 1`, and add a test.
+- NON-BLOCKING: `src/links/companies/snapshot.py:82` (REQ-CH-028): the mapping from `csv` error text to a cause is
+  duplicated in `src/links/companies/diagnose.py:47`, and the two use different field limits. Share one helper.
+- NON-BLOCKING: `src/links/companies/diagnose.py:1` (REQ-CH-028): the docstring says the check runs "after a load has
+  failed". Since ADR-0003 it runs on every load.
+- NON-BLOCKING: `specs/001-load-companies-house-basic-company/design.md:168` (REQ-CH-009): step 7 of design 4.3 lists the
+  `read_csv` options but not `parallel=false`. The code does not contradict the design, but the option is needed for
+  correctness, so the architect should record it there.
+
+No other defects found:
+- **Design drift:** none in components, signatures, schema or messages.
+- **Traceability:** every code commit cites REQ-IDs, and files changed match each task's `Files:` list.
+- **Unit tests:** every dev task has tests that check behaviour.
+- **Script-first (REQ-SCR-012):** the three new scripts exist, are tested and have rows in `docs/scripts.md`.
+
+VERDICT: PASS
