@@ -34,7 +34,7 @@ against each other's code.
   - Depends on: T1
   - Done when: every command, option, output, help and exit code of design 4.1 works; `LinksError` prints `error: <message>` and any other exception `error: <command> failed (<class name>)`, with no traceback or exception text; each handler imports its module lazily as `from links.<module> import <function>`, so unit tests can fake modules not yet built through `sys.modules`; lint clean
 
-- [ ] **T4: Download the newest "as one file" zip** `REQ-CH-004` `REQ-CH-005` `REQ-CH-006` `REQ-CH-007` `REQ-CH-008`
+- [x] **T4: Download the newest "as one file" zip** `REQ-CH-004` `REQ-CH-005` `REQ-CH-006` `REQ-CH-007` `REQ-CH-008`
   - Track: dev
   - Files: src/links/loaders/companies_house.py, tests/test_download.py
   - Depends on: T1
