@@ -89,7 +89,7 @@ requirement of an earlier feature changes.
   - Note: the CSV paragraph of design 4.7 omits two rules: `disqualified_until` is `end date unreadable: verify` when the flag is true (REQ-DISQ-060), and `match_label` follows REQ-DISQ-061. Each entry under "Permission to act granted" must contain the lower-case text "possible match" (add `- Label: possible match`; review-spec Gate 2)
   - Flags: complex
 
-- [ ] **T12: Project script: cached load measurement** `REQ-NFR-004`
+- [x] **T12: Project script: cached load measurement** `REQ-NFR-004`
   - Track: dev
   - Files: scripts/measure_disqualified.py, tests/test_measure_disqualified.py, docs/scripts.md
   - Depends on: T5, T9
