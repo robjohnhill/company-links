@@ -52,7 +52,7 @@ against each other's code.
   - Depends on: T1
   - Done when: `snapshot_date`, `open_csv` and `read_header` follow design 4.3 steps 1, 4 and 5, raising `LinksError` with the listed messages; temporary files are removed on success and failure; lint clean
 
-- [ ] **T7: Diagnose the first bad row** `REQ-CH-028` `REQ-CH-029`
+- [x] **T7: Diagnose the first bad row** `REQ-CH-028` `REQ-CH-029`
   - Track: dev
   - Files: src/links/companies/diagnose.py, tests/test_diagnose.py
   - Depends on: T1
