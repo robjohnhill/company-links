@@ -6,8 +6,9 @@ Usage: python3 scripts/serve_awards.py --awards N [--companies 5500000] [--port 
 Listens on 127.0.0.1, prints the base URL and serves until Ctrl-C. Each release
 holds one award with one supplier, 100 releases to a page. Suppliers are drawn
 from the companies of make_snapshot.py, in equal parts linkable by company
-number, by name and postcode and by name, and not linkable. The dates asked for
-are ignored. Every value is invented, and the same arguments give the same pages.
+number, by name and postcode and by name, and not linkable. As in the real
+service, a postcode is given only at the end of `address.streetAddress`
+(REQ-CON-042). The dates asked for are ignored. Every value is invented, and the same arguments give the same pages.
 """
 from __future__ import annotations
 
@@ -27,6 +28,10 @@ _COLUMNS = {name.strip(): i for i, name in enumerate(HEADER)}
 _STRIDE = 999_983  # a prime, to spread the suppliers over the whole snapshot
 
 
+def _address(i: int, postcode: str) -> dict:
+    return {"streetAddress": f"{i} Invented Street, Exampletown, {postcode}"}
+
+
 def release(i: int, companies: int) -> dict:
     """The i-th release (i starts at 1) against a snapshot of `companies` rows."""
     method = i % 4  # 1 company number, 2 name and postcode, 3 name, 0 unmatched
@@ -42,10 +47,10 @@ def release(i: int, companies: int) -> dict:
         party["identifier"] = {"scheme": "GB-COH",
                                "id": values[_COLUMNS["CompanyNumber"]]}
     elif method == 2:
-        party["address"] = {"postalCode": values[_COLUMNS["RegAddress.PostCode"]]}
+        party["address"] = _address(i, values[_COLUMNS["RegAddress.PostCode"]])
     elif method == 0:
         party["name"] = f"UNLISTED SUPPLIER {i} LIMITED"
-        party["address"] = {"postalCode": "ZZ1 1ZZ"}
+        party["address"] = _address(i, "ZZ1 1ZZ")
     return {
         "ocid": f"ocds-synthetic-{i}",
         "id": f"release-{i}",
