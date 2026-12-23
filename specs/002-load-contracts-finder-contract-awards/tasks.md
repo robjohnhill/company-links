@@ -1,7 +1,7 @@
 ---
 id: 002-load-contracts-finder-contract-awards
 title: Load Contracts Finder contract awards and link suppliers to companies: Tasks
-status: implemented
+status: approved
 owner:
 approved_by: factory
 supersedes:
@@ -78,6 +78,12 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: T2, T7
   - Done when: a missing or empty `postalCode` is replaced by the street postcode of `streetAddress`, or null where there is none; `links stats` prints `Suppliers with a postcode: <n>` after a successful contracts load; unit tests cover both requirements; lint clean
 
+- [ ] **T16: Fixture award service: postcodes only in the street address** `REQ-CON-042` `REQ-NFR-003`
+  - Track: dev
+  - Files: scripts/serve_awards.py, tests/test_serve_awards.py, docs/scripts.md
+  - Depends on: T8
+  - Done when: as in design section 8, every supplier that has an address gives only `streetAddress`, ending in the postcode (`<i> Invented Street, Exampletown, <postcode>`), with no `postalCode`; unit tests check this without relying on T14, and still show repeatable output and every link method occurring in the data; the `docs/scripts.md` row is still accurate; lint clean
+
 ## Test track
 
 Step files must not define the same or overlapping patterns (behave rejects
@@ -119,8 +125,8 @@ used by more than one of T11 to T13. Reuse the steps already in `specs/steps/`
 
 ## Parallel waves
 
-- Dev: 10 tasks. Test: 5 tasks.
+- Dev: 11 tasks. Test: 5 tasks.
 - Wave 1: T1, T2, T3, T6, T8, T10
 - Wave 2: T4, T7, T9, T11, T12, T13 (T9 waits only because it shares `docs/scripts.md` with T8)
 - Wave 3: T5
-- Wave 4: T14, T15
+- Wave 4: T14, T15, T16
