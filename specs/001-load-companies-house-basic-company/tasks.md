@@ -46,7 +46,7 @@ against each other's code.
   - Depends on: T1
   - Done when: `name_key_sql` and `postcode_key_sql` follow "Matching keys" in the design; unit tests run the SQL in DuckDB over every suffix in REQ-CH-019, Welsh letters and all six postcode forms; lint clean
 
-- [ ] **T6: Snapshot file handling: date, zip extraction, header** `REQ-CH-009` `REQ-CH-013` `REQ-CH-017`
+- [x] **T6: Snapshot file handling: date, zip extraction, header** `REQ-CH-009` `REQ-CH-013` `REQ-CH-017`
   - Track: dev
   - Files: src/links/companies/snapshot.py, tests/test_snapshot.py
   - Depends on: T1
