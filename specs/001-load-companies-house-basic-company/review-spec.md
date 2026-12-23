@@ -87,3 +87,15 @@ VERDICT: PASS
 - NOTE: Unit tests to name in the design: a record split into three lines (fails), a joined row with an invalid date or an empty company number, a complete row that starts with a comma, an empty line before the header, and the repair with both LF and CRLF.
 - NOTE: No RISK raised. The schema is unreleased, a failed load still changes nothing, and no secrets, disqualification records or deployment changes are involved.
 VERDICT: FAIL
+
+## Gate 2 attempt 4
+- NOTE: All four blocking findings from attempt 3 are resolved. Section 4.3 defines the split detection, the join and the checks on the joined row; `repaired_rows`, the stats line and the new signatures are specified; the header is the first non-empty line, with physical line numbers kept; and the repaired copy has a stated location, clean-up and disk cost, with the source file only ever read. Section 6 now maps REQ-CH-030 and REQ-CH-031.
+- NOTE: I traced the join rule against the scenarios. 52 + 4 fields gives 55 and is repaired; a second line of 3 or 5 fields gives 54 or 56 and fails at line 3 with `too few fields`. A complete row is never joined to the next line, so a row with an empty name is not counted as a repair.
+- NOTE: ADR-0004 agrees with the design. DuckDB still parses and loads every value, as the request requires; Python only checks rows and joins text.
+- NOTE: It is not yet shown that DuckDB 1.5.6 skips empty lines and counts them as expected in `skip`. The first risk row gives a workable fallback. Test this first in T14, with LF and CRLF, because the real file ends with an empty line.
+- NOTE: T14 in `tasks.md` is out of date. It lists only `diagnose.py`, `load.py` and their tests, but the design also changes `snapshot.py`, `db.py`, `stats.py`, `__main__.py` and `scripts/measure_load.py`, with their unit tests. Existing tests that use `first_bad_row`, `open_csv` or `read_header` must move to the new functions. Update T14 and add the section 4.6 cases to its "Done when" before building.
+- NOTE: The design also joins two halves that have an empty line between them (repaired 1). REQ-CH-030 says "previous physical line", so this relies on REQ-CH-031 ignoring the empty line first. That is a reasonable reading, and 4.6 tests it.
+- NOTE: The row check now also keeps each row's raw text and, for a zip, writes the CSV, so the 50 s estimate is out of date. Run `scripts/measure_load.py` on the synthetic 5.5 million row file and on the real zip before release.
+- NOTE: Still open and accepted by ADR-0004: a file that only DuckDB rejects gives the generic error with no line number, short of REQ-CH-028.
+- NOTE: No RISK raised. The schema is unreleased, so nothing is migrated. A failed load still changes nothing, repairs are counted and shown, errors carry no row content, and no secrets, disqualification records or deployment changes are involved.
+VERDICT: PASS

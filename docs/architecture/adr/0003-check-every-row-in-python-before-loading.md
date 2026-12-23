@@ -1,7 +1,7 @@
 ---
 id: ADR-0003
 title: Check every row in Python on every load, and load with DuckDB
-status: approved
+status: superseded
 owner:
 approved_by: autopilot
 supersedes: ADR-0001

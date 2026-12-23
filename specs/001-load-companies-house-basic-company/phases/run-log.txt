@@ -105,3 +105,8 @@
 - 2026-12-23T21:59:14+00:00 GATE2: start spec-critic (opus), cap 19.58
 - 2026-12-23T21:59:45+00:00 GATE2: spec-critic ok cost 0.52
 - 2026-12-23T21:59:45+00:00 GATE2: waiting for a human: Spec Critic verdict FAIL
+- 2026-12-23T22:01:11+00:00 next: GATE2
+- 2026-12-23T22:01:11+00:00 GATE2: start architect, cap 20.00
+- 2026-12-23T22:03:50+00:00 GATE2: architect ok cost 0.65
+- 2026-12-23T22:03:50+00:00 GATE2: start spec-critic (opus), cap 19.35
+- 2026-12-23T22:04:28+00:00 GATE2: spec-critic ok cost 0.59
