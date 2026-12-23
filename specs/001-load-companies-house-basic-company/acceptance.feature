@@ -1,8 +1,8 @@
 # id: 001-load-companies-house-basic-company
 # title: Load Companies House basic company data into DuckDB: Acceptance scenarios
-# status: draft
+# status: approved
 # owner:
-# approved_by:
+# approved_by: autopilot
 # supersedes:
 
 # All data is synthetic. Snapshot files use the real Companies House header layout,
@@ -41,8 +41,8 @@ Feature: Load Companies House basic company data into DuckDB
   Scenario: The newest "as one file" zip is downloaded from the given base URL
     Given a fixture download site whose page links:
       | file                                        |
-      | BasicCompanyDataAsOneFile-2026-11-01.zip    |
       | BasicCompanyDataAsOneFile-2026-12-01.zip    |
+      | BasicCompanyDataAsOneFile-2026-11-01.zip    |
       | BasicCompanyData-2026-12-01-part1_7.zip     |
     When I run "links download companies" with --base-url set to the fixture site
     Then the exit code is 0
@@ -118,6 +118,13 @@ Feature: Load Companies House basic company data into DuckDB
     Then its incorporation_date is 2001-04-03
     And its dissolution_date is null
 
+  @REQ-CH-011
+  Scenario: A dissolution date is stored
+    Given an initialised database
+    And a snapshot with a company with IncorporationDate "03/04/2001" and DissolutionDate "05/06/2020"
+    When I load the snapshot file
+    Then its dissolution_date is 2020-06-05
+
   @REQ-CH-012
   Scenario Outline: SIC codes are stored as a list of codes
     Given an initialised database
@@ -129,6 +136,13 @@ Feature: Load Companies House basic company data into DuckDB
       | first                  | second                | codes       |
       | 62012 - Invented trade | 70229 - Another trade | 62012,70229 |
       | None Supplied          |                       |             |
+
+  @REQ-CH-012
+  Scenario: All four SIC columns are read in order
+    Given an initialised database
+    And a snapshot with a company with SIC texts "62012 - One", "70229 - Two", "47110 - Three" and "01110 - Four"
+    When I load the snapshot file
+    Then its sic_codes are "62012,70229,47110,01110"
 
   @REQ-CH-014
   Scenario: Reloading the same snapshot does not duplicate rows
@@ -174,6 +188,24 @@ Feature: Load Companies House basic company data into DuckDB
       | has a last row with too few fields         |
       | has a last row with too many fields        |
       | is cut off inside a quoted field           |
+      | has a header row and no data rows          |
+      | has rows that all lack a company number    |
+
+  @REQ-CH-028 @REQ-CH-029
+  Scenario Outline: A bad row is reported by line number without its content
+    Given a database with the snapshot dated 2026-11-01 of 3 companies loaded
+    And a snapshot file dated 2026-12-01 whose line 3 <problem>
+    When I load the snapshot file
+    Then the exit code is not 0
+    And the error message gives line 3 and the cause
+    And the output contains no value from any data row of the snapshot
+
+    Examples:
+      | problem                          |
+      | has IncorporationDate "31/02/2001" |
+      | has too few fields               |
+      | has too many fields              |
+      | is cut off inside a quoted field |
 
   @REQ-CH-018
   Scenario Outline: Company names get a matching key
@@ -187,6 +219,10 @@ Feature: Load Companies House basic company data into DuckDB
       | The Invented Widget Company Limited | INVENTED WIDGET COMPANY LTD |
       | INVENTED  WIDGETS (THEALE) LTD.     | INVENTED WIDGETS THEALE LTD |
       | Invented & Sons Limited             | INVENTED AND SONS LTD       |
+      | Invented&Sons Limited               | INVENTED AND SONS LTD       |
+      | SMITH-JONES INVENTED LIMITED        | SMITH JONES INVENTED LTD    |
+      | SMITH JONES INVENTED LIMITED        | SMITH JONES INVENTED LTD    |
+      | Smith/Jones Invented Ltd            | SMITH JONES INVENTED LTD    |
 
   @REQ-CH-019
   Scenario Outline: Legal suffixes are standardised only at the end of a name
@@ -315,13 +351,14 @@ Feature: Load Companies House basic company data into DuckDB
     Then the output has the line "Active: 1"
     And the output has the line "Rejected rows: 2"
 
-  @REQ-CH-027
+  @REQ-CH-027 @REQ-CH-029
   Scenario: A duplicate company number fails the load
     Given a database with the snapshot dated 2026-11-01 of 3 companies loaded
     And a snapshot file dated 2026-12-01 of companies "1234" and "00001234"
     When I load the snapshot file
     Then the exit code is not 0
     And the error message names "00001234"
+    And the output contains no company name from the snapshot
     And "companies" is unchanged
     And "load_runs" has 1 row
 

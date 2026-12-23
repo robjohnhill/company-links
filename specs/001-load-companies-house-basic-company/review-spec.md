@@ -22,3 +22,13 @@ VERDICT: QUESTIONS
 - NOTE: For the design: DuckDB's CSV errors can quote the offending line, which contains a company name. Error messages should give the line number and cause only, because CI logs must never carry names. The design must also state the use of DuckDB's CSV reader, as the request requires.
 - NOTE: No RISK raised. The schema is new, the data can be reloaded from the source file, no API key is used and no disqualification records are loaded.
 VERDICT: FAIL
+
+## Gate 1 attempt 3
+- NOTE: Both blocking findings from attempt 2 are resolved. REQ-CH-017 now fails a header-only or all-rejected snapshot, with outline rows for both, and REQ-CH-026 is limited to loads with a loadable row. REQ-CH-018 makes "&" a separate word, with the "Invented&Sons Limited" example. The hyphen/slash rule and content-free error messages (REQ-CH-028, REQ-CH-029) match the second clarification.
+- NOTE: Every requirement traces to the request or a clarification, and each has a scenario. No earlier feature exists, so there is nothing to revise in place.
+- NOTE: The "newest zip" page now lists the newest file first, so picking the first link would pass. A unit test with the newest file in the middle of the list would prove the date comparison.
+- NOTE: Remaining gaps for unit tests: `LINKS_DATA`, a missing required column other than `CompanyNumber`, and a failure partway through the load transaction.
+- NOTE: For the design: say what happens when a zip holds more than one CSV, and how `links stats` labels companies with an empty status.
+- NOTE: For the design: state the use of DuckDB's CSV reader, as the request requires, and how its errors are reduced to line number and cause, because its messages can quote the offending line. REQ-NFR-001 and REQ-NFR-002 have only a `@manual` scenario, so no CI phase checks them.
+- NOTE: No RISK raised. The schema is new, a failed load changes nothing, an older snapshot is refused, the data can be reloaded from the source file, no API key is used and no disqualification records are loaded.
+VERDICT: PASS
