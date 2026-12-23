@@ -21,7 +21,7 @@ against each other's code.
   - Depends on: none
   - Done when: `LinksError`, `db_path`, `raw_dir`, `connect` and `init_schema` match design sections 2 to 4; `connect` applies the connection settings of 4.3 and creates missing parent directories when not read-only; unit tests cover the schema, a repeated init keeping rows, and `--db`/`LINKS_DB`/default precedence; lint clean
 
-- [ ] **T2: Project scripts: synthetic snapshot, load measurement, monthly refresh** `REQ-NFR-001` `REQ-NFR-002`
+- [x] **T2: Project scripts: synthetic snapshot, load measurement, monthly refresh** `REQ-NFR-001` `REQ-NFR-002`
   - Track: dev
   - Files: scripts/make_snapshot.py, scripts/measure_load.py, scripts/refresh_companies.sh, tests/test_make_snapshot.py, tests/test_measure_load.py, tests/test_refresh_companies.py, docs/scripts.md
   - Depends on: none
