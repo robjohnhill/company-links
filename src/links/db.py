@@ -31,7 +31,50 @@ _SCHEMA = (
         rejected_rows BIGINT,
         repaired_rows BIGINT DEFAULT 0,
         started_at TIMESTAMP,
-        finished_at TIMESTAMP
+        finished_at TIMESTAMP,
+        suppliers_without_id BIGINT DEFAULT 0
+    )
+    """,
+    # Upgrades a database made before contracts were loaded (ADR-0005).
+    "ALTER TABLE load_runs ADD COLUMN IF NOT EXISTS suppliers_without_id BIGINT DEFAULT 0",
+    """
+    CREATE TABLE IF NOT EXISTS contracts (
+        ocid VARCHAR,
+        award_id VARCHAR,
+        release_id VARCHAR,
+        release_date TIMESTAMP,
+        title VARCHAR,
+        buyer_name VARCHAR,
+        status VARCHAR,
+        award_date DATE,
+        value_amount DECIMAL(18,2),
+        value_currency VARCHAR
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS contract_suppliers (
+        ocid VARCHAR,
+        award_id VARCHAR,
+        supplier_id VARCHAR,
+        name VARCHAR,
+        postcode VARCHAR,
+        identifier_scheme VARCHAR,
+        identifier_id VARCHAR,
+        coh_number VARCHAR,
+        name_key VARCHAR,
+        postcode_key VARCHAR
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS supplier_company_links (
+        ocid VARCHAR,
+        award_id VARCHAR,
+        supplier_id VARCHAR,
+        company_number VARCHAR,
+        method VARCHAR,
+        confidence DOUBLE,
+        unmatched_reason VARCHAR,
+        companies_snapshot_date DATE
     )
     """,
 )
@@ -60,6 +103,6 @@ def connect(path: Path, *, read_only: bool = False) -> duckdb.DuckDBPyConnection
 
 
 def init_schema(con: duckdb.DuckDBPyConnection) -> None:
-    """Create any missing tables; existing rows are kept."""
+    """Create any missing tables and columns; existing rows are kept."""
     for statement in _SCHEMA:
         con.execute(statement)
