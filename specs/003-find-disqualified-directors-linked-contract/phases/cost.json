@@ -9,7 +9,17 @@
       "run": "spec-critic:GATE1",
       "usd": 0.6982,
       "at": "2026-12-23T23:36:58Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.4419,
+      "at": "2026-12-23T23:39:40Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.5341,
+      "at": "2026-12-23T23:40:40Z"
     }
   ],
-  "total_usd": 1.2364
+  "total_usd": 2.2124
 }

@@ -25,9 +25,9 @@ Feature: Find disqualified directors linked to contract-winning companies
     Then the exit code is 0
     And the table "officers" has the columns "company_number, officer_id, name, officer_role, appointed_on, birth_month, birth_year, name_key, fetched_at"
     And the table "disqualified_officers" has the columns "officer_id, name, birth_month, birth_year, name_key, fetched_at"
-    And the table "disqualifications" has the columns "officer_id, position, case_identifier, disqualified_from, disqualified_until, company_names"
+    And the table "disqualifications" has the columns "officer_id, position, case_identifier, disqualified_from, disqualified_until, disqualified_until_unreadable, company_names"
     And the table "permissions_to_act" has the columns "officer_id, company_name, granted_on, expires_on, court_name"
-    And the table "disqualification_matches" has the columns "company_number, appointment_officer_id, disqualified_officer_id, position, name_key, birth_month, birth_year, method, status"
+    And the table "disqualification_matches" has the columns "company_number, appointment_officer_id, officer_role, appointed_on, disqualified_officer_id, position, name_key, birth_month, birth_year, method, status"
 
   @smoke @REQ-DISQ-002 @REQ-DISQ-006 @REQ-DISQ-015 @REQ-DISQ-017 @REQ-DISQ-019 @REQ-DISQ-028
   Scenario: Officers of linked companies are loaded
@@ -47,13 +47,38 @@ Feature: Find disqualified directors linked to contract-winning companies
     Then the fixture API received requests with start_index 0 and 100
     And "officers" has 125 rows
 
-  @REQ-DISQ-017
-  Scenario: Reloading officers replaces the earlier rows
-    Given the fixture case with officers loaded
+  @REQ-DISQ-017 @REQ-DISQ-029
+  Scenario: Reloading officers replaces the earlier rows and matches
+    Given the fixture case with both loads run
+    And "disqualification_matches" has 1 row
     And the fixture API now lists the director as resigned
     When I load officers with --max-age 0
     Then "officers" has 0 rows
     And "disqualification_matches" has 0 rows
+
+  @REQ-DISQ-055 @REQ-DISQ-028 @REQ-DISQ-062
+  Scenario Outline: An officer with an unreadable resignation date is not current
+    Given the fixture case where the director has resigned_on "<value>"
+    When both loads are run
+    Then "officers" has 0 rows
+    And "disqualification_matches" has 0 rows
+    And the "load_runs" row with feed "officers" has rejected_rows 1
+    When I run "links stats"
+    Then the output has the line "Unreadable dates: 1"
+
+    Examples:
+      | value      |
+      | not-a-date |
+      | 2024-13-45 |
+
+  @REQ-DISQ-056 @REQ-DISQ-031 @REQ-DISQ-060
+  Scenario: An unreadable disqualification end date is open-ended and labelled
+    Given the fixture case with disqualification from "2015-01-01" until "not-a-date"
+    When both loads are run and the report is written
+    Then the match has status "appointment overlaps disqualification period: verify"
+    And "disqualifications" has a null disqualified_until and disqualified_until_unreadable true
+    And "reports/disqualified.md" contains "end date unreadable: verify"
+    And every CSV row has disqualified_until "end date unreadable: verify"
 
   @REQ-DISQ-018
   Scenario: A company the API does not know is counted and skipped
@@ -162,6 +187,72 @@ Feature: Find disqualified directors linked to contract-winning companies
       | same company  | 2025-01-01 |            | appointment overlaps disqualification period: verify |
       | other company | 2025-01-01 | 2030-01-01 | appointment overlaps disqualification period: verify |
 
+  @REQ-DISQ-050 @REQ-DISQ-051 @REQ-DISQ-052 @REQ-DISQ-053 @REQ-DISQ-054 @REQ-DISQ-012
+  Scenario Outline: An incomplete response fails the load and is not cached
+    Given a database with the fixture case loaded
+    And the raw directory is then emptied
+    And the fixture API's <request> answers <problem>
+    When I run "links load <what>"
+    Then the exit code is not 0
+    And an error message is printed
+    And all database rows are unchanged
+    When the problem is fixed and I run "links load <what>" again
+    Then the exit code is 0
+    And the failed list or details were requested again from the start
+
+    Examples:
+      | what             | request             | problem                                  |
+      | officers         | officer list        | {}                                       |
+      | officers         | officer list        | items that is not an array               |
+      | officers         | officer list        | items but no total_results               |
+      | officers         | officer list page 2 | no items before total_results is reached |
+      | officers         | officer list page 2 | HTTP 404                                 |
+      | disqualifications | name search        | {}                                       |
+      | disqualifications | name search page 2 | no items before total_results is reached |
+      | disqualifications | name search page 2 | HTTP 404                                 |
+      | disqualifications | details            | {}                                       |
+
+  @REQ-DISQ-050
+  Scenario: A list that says it has no results needs no items
+    Given the fixture case where every officer list and name search answers only total_results 0
+    When both loads are run
+    Then each exit code is 0
+    And "officers" has 0 rows
+
+  @REQ-DISQ-057 @REQ-DISQ-027
+  Scenario: A name search answering 404 has no results
+    Given the fixture case with officers loaded and a name search that answers HTTP 404
+    When I load disqualifications
+    Then the exit code is 0
+    And the output is the line "searched 1 names, found 0 disqualified officers, possible matches 0, truncated searches 0, not found 0"
+
+  @REQ-DISQ-049
+  Scenario: A successful load deletes cache entries older than its maximum age
+    Given the fixture case with both loads run
+    And the fixture API now lists only a director "OTHER, Blake" at TS000001
+    When I load officers with --max-age 0
+    Then the exit code is 0
+    And no file under the raw directory contains "Quinn" in any letter case, in its name or content
+
+  @REQ-DISQ-048
+  Scenario Outline: The key is not sent over plain HTTP to another host
+    Given the fixture case
+    When I run "links load <what> --base-url <url>"
+    Then the exit code is not 0
+    And the error names "--base-url"
+
+    Examples:
+      | what             | url                              |
+      | officers         | http://api.example.invalid       |
+      | officers         | http://127.0.0.1.example.invalid |
+      | disqualifications | ftp://127.0.0.1                 |
+
+  @REQ-DISQ-048 @REQ-DISQ-006
+  Scenario: Plain HTTP to localhost is accepted
+    Given the fixture case
+    When I load officers with the fixture API addressed as "localhost"
+    Then the exit code is 0
+
   @REQ-DISQ-003
   Scenario Outline: A load without an API key sends nothing
     Given the fixture case
@@ -257,7 +348,7 @@ Feature: Find disqualified directors linked to contract-winning companies
 
   @REQ-DISQ-013
   Scenario: Missing and unreadable fields are tolerated
-    Given a fixture API whose officer and disqualification responses lack or garble optional fields
+    Given a fixture API whose list items and disqualification details lack or garble optional fields other than resigned_on and disqualified_until
     When both loads are run
     Then each exit code is 0
     And the affected columns are null
@@ -283,6 +374,32 @@ Feature: Find disqualified directors linked to contract-winning companies
     Given the fixture case where TS000001 has 2 contract awards, with both loads run
     When I run "links report disqualified"
     Then "reports/disqualified.csv" has the header of REQ-DISQ-039 and 2 rows with the fixture values
+    And every row has match_label "possible match: appointment overlaps disqualification period: verify"
+    And every row has empty permission_companies, permission_granted_on, permission_expires_on and permission_court
+
+  @REQ-DISQ-061
+  Scenario Outline: Every CSV row is labelled as a possible match
+    Given the fixture case with disqualification from "<from>" until "<until>"
+    When both loads are run and the report is written
+    Then every CSV row has match_label "possible match"
+    And every CSV row has status "<status>"
+
+    # An empty cell means the field is missing.
+    Examples:
+      | from       | until      | status                     |
+      | 2015-01-01 | 2019-12-31 | no overlap                 |
+      |            | 2030-01-01 | start date unknown: verify |
+
+  @smoke @REQ-DISQ-058 @REQ-DISQ-059 @REQ-DISQ-043 @REQ-DISQ-039 @REQ-DISQ-061
+  Scenario: Matches with permission to act are reported separately with their evidence
+    Given the fixture case with a permission to act for TS000001's company granted on "2025-01-01" expiring on "2030-01-01" by "Invented Court"
+    And both loads are run
+    When I run "links report disqualified --out reports/"
+    Then the output is the line "reported 1 possible matches, 0 overlaps, 1 with permission to act"
+    And "reports/disqualified.md" shows the match only in the section "Permission to act granted"
+    And that section contains "possible match", the permission's company name, "2025-01-01", "2030-01-01" and "Invented Court"
+    And every CSV row has match_label "possible match: permission to act granted"
+    And every CSV row has the permission's company name, granted date, expiry date and court in the permission columns
 
   @REQ-DISQ-035 @REQ-DISQ-036
   Scenario: Overlaps come first and a re-run replaces the files
@@ -311,7 +428,7 @@ Feature: Find disqualified directors linked to contract-winning companies
       | only contracts loaded  |
       | only officers loaded   |
 
-  @smoke @REQ-DISQ-045 @REQ-DISQ-046
+  @smoke @REQ-DISQ-045 @REQ-DISQ-046 @REQ-DISQ-062
   Scenario: Stats count officers and matches without naming anyone
     Given the fixture case with both loads run
     When I run "links stats"
@@ -319,6 +436,7 @@ Feature: Find disqualified directors linked to contract-winning companies
     And the output has the line "Officers without a date of birth: 0"
     And the output has the line "Companies with officers loaded: 1"
     And the output has the line "Linked companies without officers loaded: 1"
+    And the output has the line "Unreadable dates: 0"
     And the output has the line "Disqualified officers: 1"
     And the output has the line "Possible matches: 1"
     And the output has the line "Appointments overlapping a disqualification: 1"
