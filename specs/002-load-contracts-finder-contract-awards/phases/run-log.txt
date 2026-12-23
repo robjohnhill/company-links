@@ -17,3 +17,5 @@
 - 2026-12-23T22:32:01+00:00 GATE1: start spec-critic (opus), cap 19.86
 - 2026-12-23T22:32:25+00:00 GATE1: spec-critic ok cost 0.34
 - 2026-12-23T22:32:26+00:00 GATE1: waiting for a human: risk critic: Gate 1: migrations: REQ-CON-034 adds the column `suppliers_without_id` to `load_runs` in existing databases, and a real one with feature 001's schema exists locally. The change is additive, keeps all rows and has scenarios for all three commands. The owner accepted this risk in `request.md` (attempt 2, answer 2).; risk critic: Gate 1: privacy: supplier names, postcodes and identifiers are stored, and suppliers can be sole traders. The owner accepted this risk in `request.md` (attempt 1, answer 5), and it is recorded under "Decisions".
+- 2026-12-23T22:32:55+00:00 next: P2
+- 2026-12-23T22:32:55+00:00 P1 Requirements spec: PASS
