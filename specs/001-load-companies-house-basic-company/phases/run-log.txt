@@ -5,3 +5,6 @@
 - 2026-12-23T20:52:40+00:00 next: P1
 - 2026-12-23T20:52:40+00:00 P1: start analyst, cap 20.00
 - 2026-12-23T20:54:02+00:00 P1: analyst ok cost 0.29
+- 2026-12-23T20:54:02+00:00 next: GATE1
+- 2026-12-23T20:54:02+00:00 GATE1: start spec-critic (opus), cap 19.71
+- 2026-12-23T20:54:41+00:00 GATE1: spec-critic ok cost 0.30
