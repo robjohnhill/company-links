@@ -40,7 +40,7 @@ against each other's code.
   - Depends on: T1
   - Done when: `download_latest` follows design 4.2; unit tests use a local fixture server, include the newest link in the middle of the page and a truncated transfer; lint clean
 
-- [ ] **T5: Name and postcode matching keys** `REQ-CH-018` `REQ-CH-019` `REQ-CH-020` `REQ-CH-023`
+- [x] **T5: Name and postcode matching keys** `REQ-CH-018` `REQ-CH-019` `REQ-CH-020` `REQ-CH-023`
   - Track: dev
   - Files: src/links/companies/keys.py, tests/test_keys.py
   - Depends on: T1
