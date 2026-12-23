@@ -115,7 +115,7 @@ T16 to T19, including all `the fixture case ...` Givens used by more than one.
 Reuse the steps already in `specs/steps/` (for example `the output is the line`,
 `"<table>" has N rows`, `the service received N requests`). Follow design 4.9.
 
-- [ ] **T15: Fixture API, shared steps, schema and officer load scenarios** `REQ-DISQ-001` `REQ-DISQ-002` `REQ-DISQ-006` `REQ-DISQ-015` `REQ-DISQ-017` `REQ-DISQ-019` `REQ-DISQ-028`
+- [x] **T15: Fixture API, shared steps, schema and officer load scenarios** `REQ-DISQ-001` `REQ-DISQ-002` `REQ-DISQ-006` `REQ-DISQ-015` `REQ-DISQ-017` `REQ-DISQ-019` `REQ-DISQ-028`
   - Track: test
   - Files: specs/steps/disqualified_support.py, specs/steps/disqualified_common_steps.py, specs/steps/contracts_request_steps.py
   - Depends on: none
