@@ -15,7 +15,7 @@ Feature: Load Companies House basic company data into DuckDB
     When I run "links db init"
     Then the exit code is 0
     And the table "companies" has the columns "company_number, name, status, category, incorporation_date, dissolution_date, postcode, sic_codes, snapshot_date, name_key, postcode_key"
-    And the table "load_runs" has the columns "feed, source_file, snapshot_date, rows, rejected_rows, started_at, finished_at"
+    And the table "load_runs" has the columns "feed, source_file, snapshot_date, rows, rejected_rows, repaired_rows, started_at, finished_at"
 
   @REQ-CH-002
   Scenario: Initialising again keeps existing data
@@ -166,6 +166,7 @@ Feature: Load Companies House basic company data into DuckDB
     Then "load_runs" has 2 rows
     And each row has feed "companies", the snapshot file name, snapshot_date 2026-12-01 and rows 3
     And each row has rejected_rows 0
+    And each row has repaired_rows 0
     And each row has a started_at that is not after its finished_at
 
   @REQ-CH-017
@@ -301,6 +302,7 @@ Feature: Load Companies House basic company data into DuckDB
     And the output has the line "Liquidation: 1"
     And the output has the line "Latest snapshot: 2026-12-01"
     And the output has the line "Rejected rows: 0"
+    And the output has the line "Repaired rows: 0"
     And the output contains no company name, number or postcode from the snapshot
 
   @REQ-CH-022
@@ -359,6 +361,68 @@ Feature: Load Companies House basic company data into DuckDB
     Then the exit code is not 0
     And the error message names "00001234"
     And the output contains no company name from the snapshot
+    And "companies" is unchanged
+    And "load_runs" has 1 row
+
+  # Snapshot headers have 55 fields. A "split" record is written as two physical
+  # lines: the line break falls between two fields, outside quotes, and the second
+  # line starts with the comma, so its first field is empty.
+
+  @REQ-CH-030 @REQ-CH-009 @REQ-CH-016 @REQ-CH-021
+  Scenario: A record split across two lines is repaired
+    Given an initialised database
+    And a snapshot file dated 2026-12-01 of companies "TS000001", "TS000002" and "TS000003"
+    And the record of "TS000002" is split into a line of 52 fields and a line of 4 fields
+    When I load the snapshot file
+    Then the exit code is 0
+    And "companies" holds only the company numbers "TS000001", "TS000002" and "TS000003"
+    And every column of "TS000002" holds the same value as if its record had not been split
+    And the latest "load_runs" row has rows 3, rejected_rows 0 and repaired_rows 1
+    When I run "links stats"
+    Then the output has the line "Repaired rows: 1"
+
+  @REQ-CH-030 @REQ-CH-017 @REQ-CH-028 @REQ-CH-029
+  Scenario Outline: A split record that cannot be repaired fails the load
+    Given a database with the snapshot dated 2026-11-01 of 3 companies loaded
+    And a snapshot file dated 2026-12-01 whose record starting on line 3 is split into a line of 52 fields and a line of <second> fields
+    When I load the snapshot file
+    Then the exit code is not 0
+    And the error message gives line 3 and the cause
+    And the output contains no value from any data row of the snapshot
+    And "companies" is unchanged
+    And "load_runs" has 1 row
+
+    Examples:
+      | second |
+      | 3      |
+      | 5      |
+
+  @REQ-CH-030
+  Scenario: A line starting with a comma inside a quoted field is not a split record
+    Given an initialised database
+    And a snapshot with a company whose quoted CompanyName contains a line break followed by a comma
+    When I load the snapshot file
+    Then the exit code is 0
+    And its name keeps the line break and the comma
+    And the latest "load_runs" row has rows 1, rejected_rows 0 and repaired_rows 0
+
+  @REQ-CH-031
+  Scenario: Empty lines are ignored
+    Given an initialised database
+    And a snapshot file dated 2026-12-01 of companies "TS000001" and "TS000002"
+    And the file has an empty line between the two data rows and another at the end
+    When I load the snapshot file
+    Then the exit code is 0
+    And "companies" holds only the company numbers "TS000001" and "TS000002"
+    And the latest "load_runs" row has rows 2, rejected_rows 0 and repaired_rows 0
+
+  @REQ-CH-028 @REQ-CH-030 @REQ-CH-031
+  Scenario: Line numbers count physical lines
+    Given a database with the snapshot dated 2026-11-01 of 3 companies loaded
+    And a snapshot file dated 2026-12-01 with an empty line 2, a split record on lines 3 and 4, and a row with too few fields on line 5
+    When I load the snapshot file
+    Then the exit code is not 0
+    And the error message gives line 5 and the cause
     And "companies" is unchanged
     And "load_runs" has 1 row
 

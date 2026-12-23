@@ -154,7 +154,22 @@
       "run": "code-reviewer:P6",
       "usd": 1.2241,
       "at": "2026-12-23T21:53:34Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.2067,
+      "at": "2026-12-23T21:57:15Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.0849,
+      "at": "2026-12-23T21:57:32Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.4308,
+      "at": "2026-12-23T21:58:07Z"
     }
   ],
-  "total_usd": 12.8778
+  "total_usd": 13.6002
 }

@@ -77,7 +77,7 @@ Step files must not define the same or overlapping patterns (behave rejects
 ambiguous steps). T10 owns every shared step; T11 to T13 define only their own.
 Follow design 4.5.
 
-- [ ] **T14: Repair a record split across two lines** `REQ-CH-030` `REQ-CH-017`
+- [ ] **T14: Repair a record split across two lines** `REQ-CH-030` `REQ-CH-031` `REQ-CH-017`
   - Track: dev
   - Files: src/links/companies/diagnose.py, src/links/companies/load.py, tests/test_load.py, tests/test_diagnose.py
   - Depends on: T9
@@ -108,10 +108,16 @@ Follow design 4.5.
   - Done when: the remaining steps are defined, including every "load a snapshot file that <problem>" and "line 3 <problem>" case with distinctive data values; all non-`@manual` scenarios with these tags are runnable
   - Note: the REQ-NFR scenario is `@manual` and needs no step definitions; it is run with the T2 scripts
 
+- [ ] **T15: Split record and empty line steps** `REQ-CH-030` `REQ-CH-031`
+  - Track: test
+  - Files: specs/steps/load_steps.py
+  - Depends on: T13
+  - Done when: the split record, empty line and repaired row count steps are defined; scenarios tagged @REQ-CH-030 or @REQ-CH-031 are runnable
+
 ## Parallel waves
 
-- Dev: 9 tasks. Test: 4 tasks.
+- Dev: 10 tasks. Test: 5 tasks.
 - Wave 1: T1, T2, T10
 - Wave 2: T3, T4, T5, T6, T7, T8, T11, T12, T13
 - Wave 3: T9
-- Wave 4: T14
+- Wave 4: T14, T15
