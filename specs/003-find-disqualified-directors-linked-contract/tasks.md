@@ -67,7 +67,7 @@ requirement of an earlier feature changes.
   - Depends on: T2
   - Done when: the three commands, options, check order, output lines, error lines and help of design 4.1 work; a refused option or missing key opens no database and sends no request; `load contracts` keeps its own base URL check; handlers import lazily, so unit tests fake the load and report modules through `sys.modules`; lint clean
 
-- [ ] **T9: Project script: rate limit check** `REQ-DISQ-007`
+- [x] **T9: Project script: rate limit check** `REQ-DISQ-007`
   - Track: dev
   - Files: scripts/check_rate_limit.py, tests/test_check_rate_limit.py, docs/scripts.md
   - Depends on: T3
