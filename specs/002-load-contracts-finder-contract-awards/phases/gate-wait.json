@@ -2,13 +2,10 @@
   "gate": 1,
   "approved": false,
   "reasons": [
-    "Spec Critic verdict FAIL",
-    "risk critic: Gate 1: migrations: REQ-CON-034 adds the column `suppliers_without_id` to `load_runs` in existing databases. It is additive and keeps all rows, and scenarios cover all three commands, but it is this project's first schema migration.",
-    "risk critic: Gate 1: privacy: supplier names, postcodes and identifiers are stored, and suppliers can be sole traders. The owner accepted this in `request.md` (answer 5) and it is recorded under \"Decisions\". The risk is listed because the feature still handles personal data."
+    "risk critic: Gate 1: migrations: REQ-CON-034 adds the column `suppliers_without_id` to `load_runs` in existing databases, and a real one with feature 001's schema exists locally. The change is additive, keeps all rows and has scenarios for all three commands. The owner accepted this risk in `request.md` (attempt 2, answer 2).",
+    "risk critic: Gate 1: privacy: supplier names, postcodes and identifiers are stored, and suppliers can be sole traders. The owner accepted this risk in `request.md` (attempt 1, answer 5), and it is recorded under \"Decisions\"."
   ],
-  "questions": [
-    "(blocking) testability: in \"Releases are ranked by full timestamp, then by id\", the fifth example contradicts REQ-CON-032. Release `rel-9` is dated 2026-12-01T09:00:00Z with value 100, and `rel-1` has no `date` and value 200, loaded last. REQ-CON-032 ranks the undated release as older, so value 100 must be kept, but the scenario expects 200. Correct code would fail it, and code that passes it would let an undated release overwrite a dated one. Keep the case, as it is the only one where an undated release arrives after a dated one, but expect 100 (for example, with an expected-value column in the outline)."
-  ],
+  "questions": [],
   "risky": true,
   "lint": []
 }

@@ -22,3 +22,12 @@ VERDICT: QUESTIONS
 - NOTE: The REQ-CON-037 scenario uses a file that is not a DuckDB database, so it does not test rollback. Add a unit test where the re-link fails after the old links are deleted, and check that they are still there.
 - NOTE: For the design: `links stats` opens the database read-only, so it must work on a feature 001 database that has no contract tables and no `suppliers_without_id` column. The attempt 1 design and unit test notes still apply.
 VERDICT: FAIL
+
+## Gate 1 attempt 3
+- RISK: migrations: REQ-CON-034 adds the column `suppliers_without_id` to `load_runs` in existing databases, and a real one with feature 001's schema exists locally. The change is additive, keeps all rows and has scenarios for all three commands. The owner accepted this risk in `request.md` (attempt 2, answer 2).
+- RISK: privacy: supplier names, postcodes and identifiers are stored, and suppliers can be sole traders. The owner accepted this risk in `request.md` (attempt 1, answer 5), and it is recorded under "Decisions".
+- NOTE: The attempt 2 BLOCKING finding is resolved. The release-ranking outline has an expected-value column, and the undated release loaded after a dated one now expects value 100, as REQ-CON-032 requires. The other eight examples agree with REQ-CON-016, REQ-CON-032 and REQ-CON-033.
+- NOTE: Feature 001 is still edited in place correctly (REQ-CH-001, REQ-CH-021 and the schema scenario), and no earlier scenario asserts the old behaviour.
+- NOTE: For the design: nothing says which entry is kept when one release lists the same award `id` twice. Choose a fixed rule, so that the load neither fails nor depends on processing order.
+- NOTE: The design and unit test notes from attempts 1 and 2 still apply, in particular the `links.next` loop guard, redirects to another origin, `links stats` on a feature 001 database, and a unit test for re-link rollback.
+VERDICT: PASS

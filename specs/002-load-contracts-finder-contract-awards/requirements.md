@@ -87,6 +87,7 @@ Owner's answers at Gate 1 (2026-12-23):
 - **Suppliers without an `id`:** matched to the one supplier party of the same name, otherwise stored under a generated id and counted in `load_runs`.
 - **Release order:** full timestamp; a release without a readable date is oldest; equal timestamps are settled by the greatest release `id`.
 - **Personal data:** the privacy risk is accepted. Awarded suppliers can be sole traders. Storing supplier name, postcode and identifiers is needed for linking, and the source is public (Open Government Licence). Street addresses and contact points are not stored. CI and `links stats` output carry counts only.
+- **Schema migration:** the risk is accepted (Gate 1 attempt 2). Adding `suppliers_without_id` to `load_runs` is additive and keeps every row, and scenarios cover it for `links db init`, `links load contracts` and `links link suppliers`. A real database with feature 001's schema exists locally.
 
 Choices made where the request and answers were silent, for review at Gate 1:
 - `--to` includes the whole of that day.

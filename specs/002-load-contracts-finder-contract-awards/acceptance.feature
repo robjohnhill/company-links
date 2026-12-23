@@ -223,21 +223,22 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     Given an award released by release "<id_a>" dated "<date_a>" with value 100
     And the same award released by release "<id_b>" dated "<date_b>" with value 200
     When the releases are loaded <order>
-    Then "contracts" has 1 row with value_amount 200
+    Then "contracts" has 1 row with value_amount <value>
 
     Examples:
-      | id_a  | date_a               | id_b  | date_b               | order                            |
-      | rel-9 | 2026-12-01T09:00:00Z | rel-1 | 2026-12-01T17:00:00Z | in one result, value 100 first   |
-      | rel-9 | 2026-12-01T09:00:00Z | rel-1 | 2026-12-01T17:00:00Z | by two runs, value 100 last      |
-      | rel-9 |                      | rel-1 | 2026-12-01T09:00:00Z | in one result, value 100 first   |
-      | rel-9 | not a date           | rel-1 | 2026-12-01T09:00:00Z | by two runs, value 100 last      |
-      | rel-9 | 2026-12-01T09:00:00Z | rel-1 |                      | by two runs, value 200 last      |
-      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | in one result, value 100 first   |
-      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | in one result, value 200 first   |
-      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | by two runs, value 100 last      |
-      | rel-1 |                      | rel-2 |                      | in one result, value 200 first   |
+      | id_a  | date_a               | id_b  | date_b               | order                            | value |
+      | rel-9 | 2026-12-01T09:00:00Z | rel-1 | 2026-12-01T17:00:00Z | in one result, value 100 first   | 200   |
+      | rel-9 | 2026-12-01T09:00:00Z | rel-1 | 2026-12-01T17:00:00Z | by two runs, value 100 last      | 200   |
+      | rel-9 |                      | rel-1 | 2026-12-01T09:00:00Z | in one result, value 100 first   | 200   |
+      | rel-9 | not a date           | rel-1 | 2026-12-01T09:00:00Z | by two runs, value 100 last      | 200   |
+      | rel-9 | 2026-12-01T09:00:00Z | rel-1 |                      | by two runs, value 200 last      | 100   |
+      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | in one result, value 100 first   | 200   |
+      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | in one result, value 200 first   | 200   |
+      | rel-1 | 2026-12-01T09:00:00Z | rel-2 | 2026-12-01T09:00:00Z | by two runs, value 100 last      | 200   |
+      | rel-1 |                      | rel-2 |                      | in one result, value 200 first   | 200   |
 
-    # "value 100 last" means the release with value 200 is received first.
+    # "value 100 last" means the release with value 200 is received first, and
+    # "value 200 last" means the release with value 100 is received first.
 
   @REQ-CON-017 @REQ-CON-018 @REQ-CON-027
   Scenario: Awards without an identifier are rejected and counted
