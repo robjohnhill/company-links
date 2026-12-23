@@ -72,7 +72,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: both scripts behave as in design section 8, including stopping at the first failure and the usage line with exit 2; unit tests stub the `links` package; the `docs/scripts.md` rows are added or updated; lint clean
 
-- [ ] **T14: Street address postcodes and their stats count** `REQ-CON-042` `REQ-CON-043`
+- [x] **T14: Street address postcodes and their stats count** `REQ-CON-042` `REQ-CON-043`
   - Track: dev
   - Files: src/links/contracts/parse.py, src/links/stats.py, tests/test_contracts_parse.py, tests/test_stats.py
   - Depends on: T2, T7
