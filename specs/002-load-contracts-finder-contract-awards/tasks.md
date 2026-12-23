@@ -34,7 +34,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: `fetch_releases` follows design 4.2 and raises `LinksError` with the messages of design 4.1, carrying no response content and no chained exception; unit tests use a local server and a fake `sleep` and cover every request case in design 4.8; lint clean
 
-- [ ] **T4: Link suppliers to companies** `REQ-CON-014` `REQ-CON-020` `REQ-CON-021` `REQ-CON-022` `REQ-CON-023` `REQ-CON-024` `REQ-CON-025` `REQ-CON-034` `REQ-CON-035` `REQ-CON-036` `REQ-CON-037` `REQ-CON-038` `REQ-CON-039` `REQ-NFR-003`
+- [x] **T4: Link suppliers to companies** `REQ-CON-014` `REQ-CON-020` `REQ-CON-021` `REQ-CON-022` `REQ-CON-023` `REQ-CON-024` `REQ-CON-025` `REQ-CON-034` `REQ-CON-035` `REQ-CON-036` `REQ-CON-037` `REQ-CON-038` `REQ-CON-039` `REQ-NFR-003`
   - Track: dev
   - Files: src/links/contracts/link.py, tests/test_contracts_link.py
   - Depends on: T1
