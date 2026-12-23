@@ -1,7 +1,7 @@
 {
   "_comment": "Written by scripts/factory_sync.py. Managed files must match these hashes (scripts/factory_conformance.py, REQ-UNI-003).",
   "factory": "https://github.com/robjohnhill/software-factory",
-  "version": "f8b518185448dc15a2fa256c17f52f367fc87c58",
+  "version": "ae0f352f69a0ebde5ce999713fecd3a32c4659a5",
   "files": {
     ".claude/agents/analyst.md": "245004c9f3e49f6a45bcafd07c111a231ec28bb16603a399ebc19d7a73003531",
     ".claude/agents/architect.md": "d113837241697e4176a66ff65ea6d5638f247f4b1d3394c3de49f1b1b086ca50",
@@ -28,7 +28,7 @@
     "scripts/factory_cmd.py": "2e668119f86d2e9565b7f88fae4fff4ea18d18ff46a1250ad28c44ac3ff62d0f",
     "scripts/factory_conformance.py": "19b5b1d4cb0fe4ec29d31b22d35d2607829e96f638d65c09386b436c58fb2abd",
     "scripts/factory_lib.py": "7b50d2bf1d0598d796d6bf52cf3838038290a9b2bbd2ff96de614130bf624ef6",
-    "scripts/factory_run.py": "95521fcdc09fa5790a60613a507b4768381e2b6ea8fcb52bd598e11e0be6949b",
+    "scripts/factory_run.py": "2277a51086d028cd6d71cbe5a8c15264af002a0bda73ceed7146519cf44a1139",
     "scripts/factory_state.py": "65fda3a422ba7d92f364d7de5fbf986ff63a92bf7d8a5deb15be6f753b790e32",
     "scripts/factory_sync.py": "ffd60c7ca7bc9b5e03c3b3686ac73709034ce152c8e858a7f72a436bb582781b",
     "scripts/feature_report.py": "caa91c9f41450dbd9ad575c84acaa3dc9bc28141086b5bfa56a054482026496d",

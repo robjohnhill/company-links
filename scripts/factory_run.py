@@ -126,8 +126,16 @@ def spec_gap(text: str) -> str | None:
 
 
 def may_rework(review_text: str, gate: int) -> bool:
-    """REQ-SCR-003: one author rework per gate, i.e. only after the first critic section."""
-    return critic_sections(review_text, gate) <= 1
+    """REQ-SCR-003: one author rework per gate round, i.e. only after the first critic section of the
+    round. A round starts at the first section or after a PASS (the spec was reopened later)."""
+    heads = list(fl.CRITIC_HEAD_RE.finditer(review_text))
+    since_pass = 0
+    for i, m in enumerate(heads):
+        if int(m.group(1)) != gate:
+            continue
+        body = review_text[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(review_text)]
+        since_pass = 0 if re.search(r"^VERDICT:\s*PASS\b", body, re.M) else since_pass + 1
+    return since_pass <= 1
 
 
 def review_attempts(text: str) -> int:
