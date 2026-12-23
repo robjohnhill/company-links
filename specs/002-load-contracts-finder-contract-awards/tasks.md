@@ -22,7 +22,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Done when: `init_schema` matches design section 3 (three new tables; `suppliers_without_id` added by `CREATE` and by `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`); unit tests show an upgrade keeps rows and that upgraded and new databases have the same column order; the expected `load_runs` columns in `test_db.py` and the table set in `test_cli.py` are updated; the existing unit tests pass; lint clean
   - Note: `REQ-CH-*` covers feature 001's requirements, edited in place by this feature (design section 3, `load_runs`). Its behaviour change in `links stats` is T7
 
-- [ ] **T2: Parse and rank releases** `REQ-CON-010` `REQ-CON-011` `REQ-CON-012` `REQ-CON-013` `REQ-CON-016` `REQ-CON-017` `REQ-CON-029` `REQ-CON-030` `REQ-CON-032` `REQ-CON-033`
+- [x] **T2: Parse and rank releases** `REQ-CON-010` `REQ-CON-011` `REQ-CON-012` `REQ-CON-013` `REQ-CON-016` `REQ-CON-017` `REQ-CON-029` `REQ-CON-030` `REQ-CON-032` `REQ-CON-033`
   - Track: dev
   - Files: src/links/contracts/parse.py, tests/test_contracts_parse.py
   - Depends on: none
