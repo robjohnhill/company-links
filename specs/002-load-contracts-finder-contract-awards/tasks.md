@@ -98,7 +98,7 @@ used by more than one of T11 to T13. Reuse the steps already in `specs/steps/`
   - Depends on: T10
   - Done when: scenarios from "Award and supplier fields are stored" to "Supplier matching keys use the company rules", and those for re-runs, other ranges, release order, rejected awards and load recording, are runnable
 
-- [ ] **T13: Upgrade, linking, re-link and stats steps** `REQ-CON-019` `REQ-CON-020` `REQ-CON-021` `REQ-CON-022` `REQ-CON-023` `REQ-CON-024` `REQ-CON-025` `REQ-CON-026` `REQ-CON-028` `REQ-CON-034` `REQ-CON-035` `REQ-CON-036` `REQ-CON-037` `REQ-CON-038` `REQ-CON-039` `REQ-CON-040` `REQ-CON-041` `REQ-CH-021`
+- [x] **T13: Upgrade, linking, re-link and stats steps** `REQ-CON-019` `REQ-CON-020` `REQ-CON-021` `REQ-CON-022` `REQ-CON-023` `REQ-CON-024` `REQ-CON-025` `REQ-CON-026` `REQ-CON-028` `REQ-CON-034` `REQ-CON-035` `REQ-CON-036` `REQ-CON-037` `REQ-CON-038` `REQ-CON-039` `REQ-CON-040` `REQ-CON-041` `REQ-CH-021`
   - Track: test
   - Files: specs/steps/contracts_link_steps.py
   - Depends on: T10
