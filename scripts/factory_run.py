@@ -335,6 +335,15 @@ class Driver:
 
     def gate(self, g: int) -> int | None:
         author = "analyst" if g == 1 else "architect"
+        ro = fs.reopened(self.d)
+        if ro and not ro.get(author) and not self.feedback:  # REQ-ORCH-010: the change reaches both authors
+            self.agent(author, f"Feature folder: `{self.rel}`. The feature passed P7 and was reopened: read the "
+                               f"last \"## Change after the feature passed P7\" section of `{self.rel}/request.md`, "
+                               f"then revise {'`requirements.md` and `acceptance.feature`' if g == 1 else '`design.md`'}"
+                               f" for that change only.", phase=f"GATE{g}")
+            self.lint_or_fix(author, f"GATE{g}")
+            ro[author] = True
+            (self.d / "phases" / fs.REOPENED).write_text(json.dumps(ro, indent=2) + "\n")
         if self.feedback:
             fb = self.feedback.resolve()
             self.agent(author, f"Feature folder: `{self.rel}`. The maintainer answered at Gate {g}: read "
@@ -396,9 +405,19 @@ class Driver:
                                   capture_output=True, text=True)
         if probs.returncode != 0:
             raise Stop(EXIT_STOP, "P3", "specs are not approved", probs.stdout)
-        self.agent("planner", f"Feature folder: `{self.rel}`. Write `tasks.md` from the approved specs, "
-                              f"maximising parallel tasks. Include tasks for any project scripts in the design.",
-                   phase="P3")
+        ro = fs.reopened(self.d)
+        if ro and (self.d / "tasks.md").exists():  # REQ-ORCH-010: add tasks for the change, keep the rest
+            self.agent("planner", f"Feature folder: `{self.rel}`. The feature was reopened for the change in the "
+                                  f"last \"## Change after the feature passed P7\" section of `{self.rel}/request.md`. "
+                                  f"Add new open tasks to `tasks.md` (IDs after the last one) that implement and test "
+                                  f"that change from the approved specs. Do not change or untick existing tasks.",
+                       phase="P3")
+            ro["planner"] = True
+            (self.d / "phases" / fs.REOPENED).write_text(json.dumps(ro, indent=2) + "\n")
+        else:
+            self.agent("planner", f"Feature folder: `{self.rel}`. Write `tasks.md` from the approved specs, "
+                                  f"maximising parallel tasks. Include tasks for any project scripts in the design.",
+                       phase="P3")
         self.lint_or_fix("planner", "P3")
         fs.cmd_approve(self.d, "tasks.md", "factory")
         self.summary(3, "Task plan", "planner", metrics={"tasks": len(self.tasks())})
