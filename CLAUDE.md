@@ -11,6 +11,9 @@ Contracts Finder awards) in a local DuckDB database and reports integrity leads.
   `python3 -m links --version` prints `links <version>` and exits 0.
 - The database is one DuckDB file, default `data/links.duckdb`, overridable with
   `--db PATH` or `LINKS_DB`. Downloads cache under `data/raw/` (`LINKS_DATA`).
+- In CI pre-prod and prod the CLI runs in the release container with host networking
+  and the scenario temp directory mounted as its working directory (`/work`), so
+  paths for `LINKS_DB`/`LINKS_DATA` in scenarios must be relative to the working directory.
 - Network access only through loader modules that take a base URL, so tests point
   them at local fixture servers or files. **Unit and acceptance tests never call
   the real services.** Fixtures in `tests/fixtures/` are synthetic: invented names,

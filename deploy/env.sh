@@ -17,7 +17,7 @@ case "$cmd" in
   deploy)  login; pull "${IMAGE:?}" ;;
   health)  health "${IMAGE:?}" ;;
   ensure)  login; pull "${IMAGE:?}"; health "$IMAGE" ;;     # tests run in a later job than deploy
-  cmd)     echo "docker run --rm -e COMPANIES_HOUSE_API_KEY -v {workdir}:/work -w /work --user $(id -u):$(id -g) ${IMAGE:?}" ;;
+  cmd)     echo "docker run --rm --network host -e COMPANIES_HOUSE_API_KEY -e LINKS_DB -e LINKS_DATA -v {workdir}:/work -w /work --user $(id -u):$(id -g) ${IMAGE:?}" ;;
   rollback)
     login
     prev="$FACTORY_REGISTRY:last-good-$FACTORY_ENV"
