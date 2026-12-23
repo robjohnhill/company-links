@@ -63,6 +63,60 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     And it has null award_date, value_amount and value_currency
     And its supplier has null postcode, identifier_scheme, identifier_id, coh_number and postcode_key
 
+  @REQ-CON-042 @REQ-CON-014
+  Scenario Outline: A postcode is taken from the street address when postalCode is not given
+    Given a fixture search service with a supplier whose postalCode is <postal_code> and streetAddress is "<street>"
+    When I load contracts from "2026-12-01" to "2026-12-01"
+    Then the exit code is 0
+    And the supplier row has postcode "<postcode>" and postcode_key "<key>"
+
+    # An empty "postcode" or "key" cell means null.
+    Examples:
+      | postal_code | street                                    | postcode | key      |
+      | missing     | 1 Invented Street, Exampletown, ZZ1 1ZZ   | ZZ1 1ZZ  | ZZ1 1ZZ  |
+      | empty       | 1 Invented Street, Exampletown, ZZ1 1ZZ   | ZZ1 1ZZ  | ZZ1 1ZZ  |
+      | missing     | 1 Invented Street, ZZ1 1ZZ, Exampleland   | ZZ1 1ZZ  | ZZ1 1ZZ  |
+      | missing     | 1 Invented Street, Exampletown, zz11zz    | zz11zz   | ZZ1 1ZZ  |
+      | missing     | 1 Invented Street, Exampletown ZZ1A 1AA.  | ZZ1A 1AA | ZZ1A 1AA |
+      | missing     | PO Box ZZ1 1ZZ, Exampletown, ZZ2 2ZZ      | ZZ2 2ZZ  | ZZ2 2ZZ  |
+      | missing     | 1 Invented Street, Exampletown            |          |          |
+      | missing     | 1 Invented Street, Exampletown, ZZ1       |          |          |
+      | missing     | Unit REFZZ1 1ZZ, Exampletown              |          |          |
+      | missing     | Unit ZZ1 1ZZA, Exampletown                |          |          |
+
+  @REQ-CON-011 @REQ-CON-042
+  Scenario Outline: A given postalCode wins over the street address
+    Given a fixture search service with a supplier whose postalCode is "<postal_code>" and streetAddress is "1 Invented Street, Exampletown, ZZ2 2ZZ"
+    When I load contracts from "2026-12-01" to "2026-12-01"
+    Then the supplier row has postcode "<postal_code>" and postcode_key "<key>"
+
+    Examples:
+      | postal_code | key     |
+      | ZZ1 1ZZ     | ZZ1 1ZZ |
+      | 99999       |         |
+
+  @smoke @REQ-CON-042 @REQ-CON-022
+  Scenario: A postcode in the street address links a supplier by name and postcode
+    Given a loaded company snapshot with "ALPHA TEST LTD", number "TS000001", postcode "ZZ1 1ZZ"
+    And a fixture search service with a supplier "Alpha Test Limited" with no postalCode, no GB-COH and streetAddress "1 Invented Street, Exampletown, ZZ1 1ZZ"
+    When I load contracts from "2026-12-01" to "2026-12-01"
+    Then its link has method "name_postcode" and company_number "TS000001"
+
+  @REQ-CON-043 @REQ-CON-042
+  Scenario: Stats count the suppliers that have a postcode
+    Given a fixture search service with one award of 4 suppliers:
+      | postalCode | streetAddress                           |
+      | ZZ1 1ZZ    | 1 Invented Street                       |
+      |            | 2 Invented Street, Exampletown, ZZ2 2ZZ |
+      |            | 3 Invented Street, ZZ3 3ZZ, Exampleland |
+      |            | 4 Invented Street, Exampletown          |
+    When I load contracts from "2026-12-01" to "2026-12-01"
+    And I run "links stats"
+    Then the exit code is 0
+    And the output has the line "Awarded suppliers: 4"
+    And the output has the line "Suppliers with a postcode: 3"
+    And the output contains no name or postcode from the releases
+
   @REQ-CON-012
   Scenario: A supplier with no party keeps its name
     Given a fixture search service with an award whose supplier "Invented Ghost Ltd" has no entry in parties

@@ -72,6 +72,12 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: both scripts behave as in design section 8, including stopping at the first failure and the usage line with exit 2; unit tests stub the `links` package; the `docs/scripts.md` rows are added or updated; lint clean
 
+- [ ] **T14: Street address postcodes and their stats count** `REQ-CON-042` `REQ-CON-043`
+  - Track: dev
+  - Files: src/links/contracts/parse.py, src/links/stats.py, tests/test_contracts_parse.py, tests/test_stats.py
+  - Depends on: T2, T7
+  - Done when: a missing or empty `postalCode` is replaced by the street postcode of `streetAddress`, or null where there is none; `links stats` prints `Suppliers with a postcode: <n>` after a successful contracts load; unit tests cover both requirements; lint clean
+
 ## Test track
 
 Step files must not define the same or overlapping patterns (behave rejects
@@ -105,9 +111,16 @@ used by more than one of T11 to T13. Reuse the steps already in `specs/steps/`
   - Done when: the earlier schema, database creation, snapshot-and-linking, re-link and stats steps are defined, including the two new steps of feature 001's "A contracts load does not change the company load counts"; all those scenarios are runnable
   - Note: the REQ-NFR-003 scenario is `@manual` and needs no step definitions; it is run with the T8 scripts
 
+- [ ] **T15: Street address postcode and postcode count steps** `REQ-CON-042` `REQ-CON-043`
+  - Track: test
+  - Files: specs/steps/contracts_support.py, specs/steps/contracts_storage_steps.py, specs/steps/contracts_link_steps.py
+  - Depends on: T10, T12, T13
+  - Done when: the scenarios tagged @REQ-CON-042 and @REQ-CON-043 are runnable
+
 ## Parallel waves
 
-- Dev: 9 tasks. Test: 4 tasks.
+- Dev: 10 tasks. Test: 5 tasks.
 - Wave 1: T1, T2, T3, T6, T8, T10
 - Wave 2: T4, T7, T9, T11, T12, T13 (T9 waits only because it shares `docs/scripts.md` with T8)
 - Wave 3: T5
+- Wave 4: T14, T15

@@ -44,3 +44,14 @@ VERDICT: PASS
 - NOTE: Feature 001's `design.md` still describes `load_runs` without the new column, says stats read the latest run of any feed, and cites ADR-0002, now superseded. Its requirements and scenarios are correct.
 - NOTE: `scripts/refresh_companies.sh` changes, so check `tests/test_refresh_companies.py` too; it is not in the list of existing tests that must change.
 VERDICT: PASS
+
+## Gate 1 attempt 4
+- RISK: privacy: this change stores a postcode for most real suppliers, where before it stored none, and a sole trader's postcode can be a home postcode. The owner asked for it, and accepted storing supplier postcodes at attempt 1 (answer 5). The street address itself is still not stored, and stats print counts only.
+- RISK: migrations: unchanged since attempt 3. REQ-CON-034 adds `suppliers_without_id` to `load_runs` in existing databases, and the owner accepted this. The postcode change adds no column or migration.
+- NOTE: The postcode change is fully covered. REQ-CON-042 takes the postcode from `streetAddress` when `postalCode` is missing or empty, REQ-CON-011 and a scenario make a given `postalCode` win, and REQ-CON-043 adds the stats line. Scenarios cover a postcode at the end, in the middle and absent, two postcodes, lower case with no space, and a `name_postcode` link end to end.
+- NOTE: The rule that a street postcode must not touch another letter or digit goes beyond the request's wording. It is reasonable, prevents false matches, is listed under "Decisions" and has scenarios.
+- NOTE: Feature 001 needs no further edit. The new stats line is printed only after a contracts load, and no earlier scenario asserts the old postcode behaviour.
+- NOTE: The scenario "Fallback and missing fields" expects a null postcode for a party with "only a name and a street address". This holds only if the fixture's street address contains no postcode, so the step definition must guarantee that.
+- NOTE: For the design: a `postalCode` of spaces only is not "empty" as written, so it would win, give a null `postcode_key` and count as a postcode in stats. Treating it as empty would be safer. Two or more spaces, or a line break, inside a street postcode also prevent a match under the definition; check on real data whether that matters.
+- NOTE: For the design and unit tests: awards already in the owner's database gain postcodes only when loaded again, which relies on REQ-CON-015 replacing a release of equal rank. Add a unit test where a stored row with a null postcode gains one on reload, and repeat the real-data check afterwards.
+VERDICT: PASS

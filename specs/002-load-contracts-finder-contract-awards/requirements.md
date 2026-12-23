@@ -16,7 +16,8 @@ This feature loads Contracts Finder contract awards into the local DuckDB databa
 ### In scope
 - The commands `links load contracts --from YYYY-MM-DD --to YYYY-MM-DD` and `links link suppliers`.
 - The `contracts`, `contract_suppliers` and `supplier_company_links` tables, and the `suppliers_without_id` column of `load_runs`.
-- Supplier to company linking, and contract counts, link coverage and link age in `links stats`.
+- Supplier to company linking, and contract counts, supplier postcode count, link coverage and link age in `links stats`.
+- Reading a supplier's postcode from `streetAddress` when `postalCode` is not given.
 
 ### Out of scope
 - Disqualified officers, and any report naming suppliers or companies.
@@ -32,6 +33,7 @@ Table and column names are part of the external interface. In these requirements
 - A supplier's "party" is the entry of the same release's `parties[]` with the same `id`, or the one chosen under REQ-CON-029.
 - A release's "timestamp" is the full date and time in its `date`, compared as an instant.
 - `name_key`, `postcode_key` and company number normalisation are those specified for companies in `specs/001-load-companies-house-basic-company/requirements.md`.
+- A "street postcode" is the last substring of a `streetAddress` that is in the "UK postcode format" of that file, ignoring case, with no space or one space between the outward and inward codes, and with no letter or digit immediately before or after it.
 
 - **REQ-CON-001:** WHEN `links db init` is run, the system SHALL also create the tables `contracts` (`ocid`, `award_id`, `release_id`, `release_date`, `title`, `buyer_name`, `status`, `award_date`, `value_amount`, `value_currency`), `contract_suppliers` (`ocid`, `award_id`, `supplier_id`, `name`, `postcode`, `identifier_scheme`, `identifier_id`, `coh_number`, `name_key`, `postcode_key`) and `supplier_company_links` (`ocid`, `award_id`, `supplier_id`, `company_number`, `method`, `confidence`, `unmatched_reason`, `companies_snapshot_date`).
 - **REQ-CON-002:** WHEN `links load contracts --from F --to T` is run, the system SHALL request `/Published/Notices/OCDS/Search` under the base URL with `publishedFrom` set to F followed by `T00:00:00`, `publishedTo` set to T followed by `T23:59:59`, and `stages=award`.
@@ -43,7 +45,8 @@ Table and column names are part of the external interface. In these requirements
 - **REQ-CON-008:** IF a load fails (including a request that still fails after the attempts in REQ-CON-007, any other non-200 response, a connection failure, a response that is not JSON or has no `releases` array, or a database write failure), THEN the system SHALL print an error message, exit with a non-zero code and leave `contracts`, `contract_suppliers`, `supplier_company_links` and `load_runs` rows exactly as they were.
 - **REQ-CON-009:** IF `--from` or `--to` is missing or is not a valid YYYY-MM-DD date, or `--from` is later than `--to`, THEN the system SHALL print an error message, exit with a non-zero code and send no request.
 - **REQ-CON-010:** WHEN a load succeeds, the system SHALL store one `contracts` row per award in the result, taking `release_id` and `release_date` (with its time of day) from the release's `id` and `date`, `title` from `tender.title` (otherwise the award's `title`), `buyer_name` from `buyer.name` (otherwise the name of the party with the role `buyer`), and `status`, `award_date`, `value_amount` and `value_currency` from the award's `status`, `date`, `value.amount` and `value.currency`, storing null for a value that is absent or cannot be read.
-- **REQ-CON-011:** WHEN a load succeeds, the system SHALL store one `contract_suppliers` row per distinct supplier `id` (given, taken from a party or generated) in each award's `suppliers[]`, taking `name`, `postcode`, `identifier_scheme` and `identifier_id` from the party's `name`, `address.postalCode`, `identifier.scheme` and `identifier.id`, storing null for a value that is absent.
+- **REQ-CON-011:** WHEN a load succeeds, the system SHALL store one `contract_suppliers` row per distinct supplier `id` (given, taken from a party or generated) in each award's `suppliers[]`, taking `name`, `postcode`, `identifier_scheme` and `identifier_id` from the party's `name`, `address.postalCode`, `identifier.scheme` and `identifier.id`, storing null for a value that is absent (for `postcode`, subject to REQ-CON-042).
+- **REQ-CON-042:** IF the `address.postalCode` of a supplier's party is missing or empty, THEN the system SHALL store in `postcode` the street postcode of that party's `address.streetAddress`, as written there, or null where there is none.
 - **REQ-CON-012:** IF an awarded supplier has no party in its release, THEN the system SHALL store its supplier row with the `name` given in `suppliers[]` and null postcode and identifiers.
 - **REQ-CON-029:** IF a `suppliers[]` entry has no `id` and exactly one party in the same release has the role `supplier` and the same `name`, THEN the system SHALL use that party and its `id` for the supplier row.
 - **REQ-CON-030:** IF a `suppliers[]` entry has no `id` and REQ-CON-029 gives it none, THEN the system SHALL store its supplier row with `supplier_id` = `<ocid>/<award id>/<position>` (where `<position>` is the entry's place in the award's `suppliers[]`, counting from 1), the entry's `name`, and null postcode and identifiers.
@@ -70,6 +73,7 @@ Table and column names are part of the external interface. In these requirements
 - **REQ-CON-024:** WHEN a supplier row is not linked under REQ-CON-021 or REQ-CON-022, is not ambiguous under REQ-CON-023, and its `name_key` matches exactly one company whose `status` begins with `Active`, the system SHALL link it to that company with `method` = `name` and `confidence` = 0.5.
 - **REQ-CON-025:** IF no rule in REQ-CON-021 to REQ-CON-024 links a supplier row or records it under REQ-CON-023, THEN the system SHALL record it with `method` = `unmatched`, null `company_number` and `confidence`, and `unmatched_reason` = `no_name` where its `name_key` is null or empty, `ambiguous_name` where the name matches more than one active company, and `no_match` otherwise.
 - **REQ-CON-026:** WHEN `links stats` is run on a database with a successful contracts load, the system SHALL print the lines `Contracts: <n>`, `Awarded suppliers: <n>`, `Linked by company_number: <n>`, `Linked by name_postcode: <n>`, `Linked by name: <n>` and `Unmatched: <n>`, counting `contracts` rows, supplier rows and links by method, with no names, company numbers or postcodes, whether or not a company snapshot is loaded.
+- **REQ-CON-043:** WHEN `links stats` is run on a database with a successful contracts load, the system SHALL print the line `Suppliers with a postcode: <n>`, counting the supplier rows whose `postcode` is neither null nor empty.
 - **REQ-CON-040:** WHEN `links stats` is run on a database with a successful contracts load, the system SHALL print the line `Links made against snapshot: <date>`, giving the links' `companies_snapshot_date` as YYYY-MM-DD, or `none` where there are no links or the date is null.
 - **REQ-CON-041:** IF `links stats` finds links whose `companies_snapshot_date` is null or earlier than the `snapshot_date` of the `companies` table, THEN the system SHALL print the line ``links are older than the companies snapshot: run `links link suppliers` `` and exit 0.
 - **REQ-CON-027:** WHEN a contracts load succeeds, the system SHALL print `loaded <a> awards, <s> suppliers, rejected <r> awards`, where `<a>` and `<r>` are the `rows` and `rejected_rows` of REQ-CON-018 and `<s>` is the number of supplier rows stored by this load.
@@ -86,10 +90,17 @@ Owner's answers at Gate 1 (2026-12-23):
 - **Re-linking:** feature 001's load is unchanged. `links link suppliers` rebuilds the links, every contracts load does the same, and `links stats` warns when the links are older than the latest companies snapshot.
 - **Suppliers without an `id`:** matched to the one supplier party of the same name, otherwise stored under a generated id and counted in `load_runs`.
 - **Release order:** full timestamp; a release without a readable date is oldest; equal timestamps are settled by the greatest release `id`.
-- **Personal data:** the privacy risk is accepted. Awarded suppliers can be sole traders. Storing supplier name, postcode and identifiers is needed for linking, and the source is public (Open Government Licence). Street addresses and contact points are not stored. CI and `links stats` output carry counts only.
+- **Personal data:** the privacy risk is accepted. Awarded suppliers can be sole traders. Storing supplier name, postcode and identifiers is needed for linking, and the source is public (Open Government Licence). Street addresses and contact points are not stored; only the postcode is taken from a street address. CI and `links stats` output carry counts only.
 - **Schema migration:** the risk is accepted (Gate 1 attempt 2). Adding `suppliers_without_id` to `load_runs` is additive and keeps every row, and scenarios cover it for `links db init`, `links load contracts` and `links link suppliers`. A real database with feature 001's schema exists locally.
 
+Owner's change after the real-data check (2026-12-23 23:13 UTC):
+- **Postcodes in street addresses:** real supplier parties usually give the postcode only inside `streetAddress`. It is taken from there when `postalCode` is missing or empty; a `postalCode` that is present wins. `links stats` shows how many suppliers have a postcode.
+
 Choices made where the request and answers were silent, for review at Gate 1:
+- A street postcode must not touch another letter or digit, so that part of a longer code or reference is never taken (without this, the last substring of `ZZ1A 1AA` in postcode format would be `Z1A 1AA`).
+- A `postalCode` that is present but not in UK postcode format still wins: `streetAddress` is not searched.
+- `Suppliers with a postcode` counts supplier rows, including those whose `postalCode` is not a UK postcode.
+- Awards stored before this change gain street postcodes only when they are loaded again, because street addresses are not stored; `links link suppliers` alone cannot add them.
 - `--to` includes the whole of that day.
 - A `GB-COH` number that matches no company falls through to the name rules.
 - Name and postcode matching more than one company is not retried by name alone.
