@@ -1,10 +1,11 @@
 ---
 id: 001-load-companies-house-basic-company
 title: Load Companies House basic company data into DuckDB
-status: implemented
+status: draft
 owner:
 approved_by: autopilot
 supersedes:
+revised: 2026-12-23 by 002-load-contracts-finder-contract-awards
 ---
 
 # Load Companies House basic company data into DuckDB: Requirements
@@ -55,7 +56,7 @@ In these requirements, `links <command>` is the CLI of the app contract in `CLAU
 | LIMITED PARTNERSHIP, LP | `LP` |
 
 - **REQ-CH-020:** WHEN a company with a UK-format postcode is loaded, the system SHALL store in `postcode_key` the postcode in upper case with exactly one space, placed before the three-character inward code.
-- **REQ-CH-021:** WHEN `links stats` is run on a database with a loaded snapshot, the system SHALL print one line `<status>: <count>` for each company status in `companies`, one line `Latest snapshot: YYYY-MM-DD`, one line `Rejected rows: <count>` and one line `Repaired rows: <count>`, the last two giving the rejected and repaired counts of the latest successful load, with no company names, numbers or postcodes.
+- **REQ-CH-021:** WHEN `links stats` is run on a database with a loaded snapshot, the system SHALL print one line `<status>: <count>` for each company status in `companies`, one line `Latest snapshot: YYYY-MM-DD`, one line `Rejected rows: <count>` and one line `Repaired rows: <count>`, the last two giving the rejected and repaired counts of the latest successful `companies` load, with no company names, numbers or postcodes.
 - **REQ-CH-022:** IF the snapshot being loaded is older than the snapshot in `companies`, THEN the system SHALL print an error message, exit with a non-zero code and leave `companies` and `load_runs` unchanged.
 - **REQ-CH-023:** IF a `RegAddress.PostCode` value is not in UK postcode format (including empty, partial and overseas values), THEN the system SHALL store null in `postcode_key` and keep the original value in `postcode` (an empty value may be stored as null).
 - **REQ-CH-024:** WHEN `links load companies` is run and the database file or its schema does not exist, the system SHALL create them as `links db init` would and then load the snapshot.

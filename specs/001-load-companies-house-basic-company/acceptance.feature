@@ -1,9 +1,10 @@
 # id: 001-load-companies-house-basic-company
 # title: Load Companies House basic company data into DuckDB: Acceptance scenarios
-# status: implemented
+# status: draft
 # owner:
 # approved_by: autopilot
 # supersedes:
+# revised: 2026-12-23 by 002-load-contracts-finder-contract-awards
 
 # All data is synthetic. Snapshot files use the real Companies House header layout,
 # including leading spaces. Columns not shown in a table are left empty.
@@ -304,6 +305,15 @@ Feature: Load Companies House basic company data into DuckDB
     And the output has the line "Rejected rows: 0"
     And the output has the line "Repaired rows: 0"
     And the output contains no company name, number or postcode from the snapshot
+
+  @REQ-CH-021
+  Scenario: A contracts load does not change the company load counts
+    Given a database with a snapshot dated 2026-12-01 loaded with 1 company and 2 rejected rows
+    And a later successful contracts load from a local fixture search service with no releases
+    When I run "links stats"
+    Then the exit code is 0
+    And the output has the line "Latest snapshot: 2026-12-01"
+    And the output has the line "Rejected rows: 2"
 
   @REQ-CH-022
   Scenario: An older snapshot is refused
