@@ -10,31 +10,113 @@ supersedes:
 # Find disqualified directors linked to contract-winning companies: Requirements
 
 ## 1. Purpose
-<!-- Why this feature exists and who it is for. Two or three sentences. -->
+This feature finds officers of contract-winning companies who possibly match a disqualified officer, and reports each match with its evidence. It gives the person running the pipeline leads to verify, never findings of wrongdoing.
 
 ## 2. Scope
 ### In scope
-- 
+- The commands `links load officers`, `links load disqualifications` and `links report disqualified`.
+- The `officers`, `disqualified_officers`, `disqualifications`, `permissions_to_act` and `disqualification_matches` tables.
+- Officer, disqualification and match counts in `links stats`.
+
 ### Out of scope
-- 
+- Corporate officers and corporate disqualified officers.
+- Matching on anything other than full name and birth month and year (such as addresses, nationality or similar names).
+- Officers who have resigned, and secretaries (see open questions 1 and 2).
+- Publishing or sending reports anywhere, and running against the real API in CI.
 
 ## 3. Requirements (EARS)
-<!--
-One bullet per requirement, starting with a bold REQ-ID: REQ-<AREA>-<NNN>
-(AREA = 2-5 capital letters for this feature, e.g. PWR). Every requirement uses SHALL.
-Patterns:
-  Ubiquitous:   The system SHALL <response>.
-  Event:        WHEN <trigger>, the system SHALL <response>.
-  State:        WHILE <state>, the system SHALL <response>.
-  Unwanted:     IF <condition>, THEN the system SHALL <response>.
-  Optional:     WHERE <feature is included>, the system SHALL <response>.
-Non-functional requirements use AREA NFR.
--->
-- **REQ-XXX-001:** WHEN <trigger>, the system SHALL <response>.
+Table and column names are part of the external interface. In these requirements:
+- A "linked company" is a distinct, non-null `company_number` in `supplier_company_links`.
+- The "API" is the service at the base URL of the run. The "key" is the value of `COMPANIES_HOUSE_API_KEY`.
+- A "current officer" is an item of a company's officer list with no `resigned_on` and an `officer_role` that does not contain `secretary`.
+- A "person name key" is a name's forenames then surname, in upper case, with hyphens replaced by spaces, all other punctuation deleted, repeated spaces collapsed and surrounding spaces removed. For an officer `name` "SURNAME, Forenames", the surname is the text before the first comma and the forenames are the text between it and any second comma; a name with no comma is used as written. For a disqualified officer it is built from `forename`, `other_forenames` and `surname`.
+- A "name search" is the requests to `/search/disqualified-officers` for one person name key.
+- A "possible match" is one current officer row paired with one disqualification of a disqualified officer with the same person name key, birth month and birth year.
+- A "load" is `links load officers` or `links load disqualifications`.
+
+### Common to both loads
+- **REQ-DISQ-001:** WHEN `links db init` or a load is run, the system SHALL create, where missing, the tables `officers` (`company_number`, `officer_id`, `name`, `officer_role`, `appointed_on`, `birth_month`, `birth_year`, `name_key`, `fetched_at`), `disqualified_officers` (`officer_id`, `name`, `birth_month`, `birth_year`, `name_key`, `fetched_at`), `disqualifications` (`officer_id`, `position`, `case_identifier`, `disqualified_from`, `disqualified_until`, `company_names`), `permissions_to_act` (`officer_id`, `company_name`, `granted_on`, `expires_on`, `court_name`) and `disqualification_matches` (`company_number`, `appointment_officer_id`, `disqualified_officer_id`, `position`, `name_key`, `birth_month`, `birth_year`, `method`, `status`), keeping all existing rows.
+- **REQ-DISQ-002:** The system SHALL authenticate every API request with HTTP Basic, using the key as the user name and an empty password.
+- **REQ-DISQ-003:** IF `COMPANIES_HOUSE_API_KEY` is unset or empty when a load is run, THEN the system SHALL print an error message naming that variable, exit with a non-zero code and send no request.
+- **REQ-DISQ-004:** The system SHALL never write the key, or its encoded form, to its output, the database, the cache or a report.
+- **REQ-DISQ-005:** IF the API redirects a request to a different scheme, host or port from the base URL, THEN the system SHALL send nothing to that address and SHALL fail the load as in REQ-DISQ-012.
+- **REQ-DISQ-006:** WHERE `--base-url URL` is given to a load, the system SHALL use that base URL instead of `https://api.company-information.service.gov.uk`.
+- **REQ-DISQ-007:** The system SHALL send API requests one at a time, with no more than 600 in any period of 300 seconds within one run.
+- **REQ-DISQ-008:** IF a request returns HTTP 429, THEN the system SHALL retry it, up to 6 attempts in total, waiting at least the `Retry-After` number of seconds where given, and otherwise 10, 20, 40, 80 and 160 seconds before the successive retries.
+- **REQ-DISQ-009:** IF a request returns HTTP 5xx or its connection fails, THEN the system SHALL retry it, up to 5 attempts in total, waiting at least 1, 2, 4 and 8 seconds before the successive retries.
+- **REQ-DISQ-010:** WHEN a load receives a response, or an HTTP 404, the system SHALL cache it under the raw directory before making the next request.
+- **REQ-DISQ-011:** WHEN a load needs a response that was cached no more than D days ago, the system SHALL use the cached one and send no request, where D is the value of `--max-age DAYS` (default 30) and `--max-age 0` uses no cached response.
+- **REQ-DISQ-012:** IF a load fails (including a request still failing after its retries, any other status than 200 or 404, a response that is not a JSON object, or a database write failure), THEN the system SHALL print an error message, exit with a non-zero code, leave all database rows as they were and keep the responses already cached.
+- **REQ-DISQ-013:** IF a field of an API response is missing or unreadable, THEN the system SHALL treat it as null and continue the load.
+- **REQ-DISQ-014:** The system SHALL not print any name, date of birth, company number or other value taken from an API response or a contract in the output of a load, including its error messages.
+
+### Loading officers
+- **REQ-DISQ-015:** WHEN `links load officers` is run, the system SHALL request `/company/{company_number}/officers` with `items_per_page=100` for every linked company and no other company.
+- **REQ-DISQ-016:** WHEN an officer list has more officers than one response holds, the system SHALL request further pages by `start_index` until it has all `total_results`, or a page has no items.
+- **REQ-DISQ-017:** WHEN `links load officers` succeeds, the system SHALL replace all rows of `officers` with one row per current officer of the linked companies, taking `officer_id` from `links.officer.appointments`, `birth_month` and `birth_year` from `date_of_birth`, and `name_key` as the person name key of `name`.
+- **REQ-DISQ-018:** IF the API answers HTTP 404 for a company's officer list, THEN the system SHALL store no officers for it, count it as not found and continue the load.
+- **REQ-DISQ-019:** WHEN `links load officers` succeeds, the system SHALL print only the line `loaded <o> officers for <c> companies, not found <n>`, where `<c>` counts the linked companies whose list was found.
+
+### Loading disqualifications
+- **REQ-DISQ-020:** WHEN `links load disqualifications` is run, the system SHALL make exactly one name search, with the key as `q` and `items_per_page=100`, for each distinct non-empty person name key of the `officers` rows that have a birth month and year.
+- **REQ-DISQ-021:** WHEN a name search has more results than one page holds, the system SHALL request further pages by `start_index`, up to 5 pages in total.
+- **REQ-DISQ-022:** IF a name search has results beyond its fifth page, THEN the system SHALL count it as truncated.
+- **REQ-DISQ-023:** WHEN a search result's `links.self` is under `/disqualified-officers/natural/` and its `date_of_birth` is absent or has the birth month and year of an officer with the searched name, the system SHALL request its details.
+- **REQ-DISQ-024:** The system SHALL request no details for any other search result.
+- **REQ-DISQ-025:** WHEN `links load disqualifications` succeeds, the system SHALL replace all rows of `disqualified_officers`, `disqualifications` and `permissions_to_act` with those of the fetched disqualified officers whose person name key, birth month and birth year equal those of an `officers` row, with one `permissions_to_act` row per company named in a permission.
+- **REQ-DISQ-026:** IF the API answers HTTP 404 for a disqualified officer's details, THEN the system SHALL count it as not found and continue the load.
+- **REQ-DISQ-027:** WHEN `links load disqualifications` succeeds, the system SHALL print only the line `searched <s> names, found <d> disqualified officers, possible matches <m>, truncated searches <t>, not found <n>`.
+- **REQ-DISQ-028:** WHEN a load succeeds, the system SHALL add one `load_runs` row with `feed` = `officers` or `disqualifications`, `snapshot_date` = the UTC date the load started, `rows` = the number of `officers` or `disqualified_officers` rows stored, and the start and finish times.
+
+### Matching
+- **REQ-DISQ-029:** WHEN a load succeeds, the system SHALL replace all rows of `disqualification_matches` with exactly one row for every possible match among the stored rows, with `method` = `name_birth_month_year`.
+- **REQ-DISQ-030:** IF an officer or a disqualified officer has no person name key, birth month or birth year, THEN the system SHALL make no possible match for it.
+- **REQ-DISQ-031:** WHEN a possible match's appointment period (from `appointed_on`, or any earlier date where null, to the date the officer list was fetched) shares at least one day with its disqualification period (from `disqualified_from` to `disqualified_until`, or any later date where null), the system SHALL set its `status` to `appointment overlaps disqualification period: verify`, unless REQ-DISQ-032 applies.
+- **REQ-DISQ-032:** IF every shared day under REQ-DISQ-031 is within the `granted_on` to `expires_on` period (both given) of a permission of that disqualified officer whose company name has the same `name_key`, by the company rules, as the officer's company, THEN the system SHALL set `status` to `permission to act granted`.
+- **REQ-DISQ-033:** IF a possible match has no `disqualified_from`, THEN the system SHALL set its `status` to `start date unknown: verify`.
+- **REQ-DISQ-034:** WHEN neither REQ-DISQ-031, REQ-DISQ-032 nor REQ-DISQ-033 applies to a possible match, the system SHALL set its `status` to `no overlap`.
+
+### Report
+- **REQ-DISQ-035:** WHEN `links report disqualified --out DIR` is run, the system SHALL write `DIR/disqualified.md` and `DIR/disqualified.csv`, creating `DIR` if missing, replacing earlier files, and using `reports` where `--out` is not given.
+- **REQ-DISQ-036:** WHEN the report is written, the system SHALL include every possible match whose company is a linked company with a contract, labelled "possible match", with overlaps listed first.
+- **REQ-DISQ-037:** WHEN the report shows a possible match, the system SHALL give its evidence: status, match method, company number and name, officer name, role, ID, birth month and year, appointment date, disqualified officer ID, case identifier, disqualification dates, companies named in the disqualification, and the dates both records were fetched.
+- **REQ-DISQ-038:** WHEN the report shows a possible match, the system SHALL list each contract award linked to its company once, with `ocid`, award id, title, buyer, award status, award date, value, currency, and the company link's method and confidence.
+- **REQ-DISQ-039:** The system SHALL write `disqualified.csv` as UTF-8 with a header row and one row per possible match and contract award, with the columns `status`, `match_method`, `company_number`, `company_name`, `officer_id`, `officer_name`, `officer_role`, `birth_month`, `birth_year`, `appointed_on`, `disqualified_officer_id`, `case_identifier`, `disqualified_from`, `disqualified_until`, `disqualification_companies`, `officers_fetched_on`, `disqualification_fetched_on`, `ocid`, `award_id`, `title`, `buyer_name`, `award_status`, `award_date`, `value_amount`, `value_currency`, `link_method` and `link_confidence`.
+- **REQ-DISQ-040:** The system SHALL state in `disqualified.md` that each entry is a possible match to be verified, and SHALL not use the words "breach" or "offence" in any text it writes itself.
+- **REQ-DISQ-041:** IF a value from a data source starts with `=`, `+`, `-`, `@`, a tab or a carriage return, THEN the system SHALL write it in the CSV prefixed with `'`.
+- **REQ-DISQ-042:** The system SHALL write values from data sources in `disqualified.md` so that they cannot add headings, table cells, links or HTML.
+- **REQ-DISQ-043:** WHEN the report succeeds, the system SHALL print only the line `reported <m> possible matches, <o> overlaps, <p> with permission to act`, counting distinct possible matches in the report.
+- **REQ-DISQ-044:** IF the database has no successful officers load or no successful disqualifications load, THEN `links report disqualified` SHALL print an error message, exit with a non-zero code and write no file.
+
+### Stats
+- **REQ-DISQ-045:** WHEN `links stats` is run after a successful officers load, the system SHALL print the lines `Officers: <n>`, `Officers without a date of birth: <n>`, `Companies with officers loaded: <n>` and `Linked companies without officers loaded: <n>`, the last two counting linked companies that do and do not have an `officers` row.
+- **REQ-DISQ-046:** WHEN `links stats` is run after a successful disqualifications load, the system SHALL print the lines `Disqualified officers: <n>`, `Possible matches: <n>`, `Appointments overlapping a disqualification: <n>` and `Permission to act granted: <n>`, the last three counting `disqualification_matches` rows.
+- **REQ-DISQ-047:** IF the latest successful officers load finished after the latest successful disqualifications load, THEN `links stats` SHALL print the line ``officers are newer than disqualifications: run `links load disqualifications` `` and exit 0.
 
 ## 4. Non-functional requirements
-- **REQ-NFR-001:** The system SHALL <measurable quality>.
+- **REQ-NFR-004:** WHEN both loads are run with every response already cached for 100,000 officers, the system SHALL finish both in under 5 minutes in total on a laptop with 4 CPU cores, 16 GB of memory and an SSD, with peak resident memory below 4 GB.
+- **REQ-NFR-005:** The system SHALL keep in its cache only the response fields these requirements use, so that no address, nationality, occupation or country of residence from a response is stored anywhere.
 
 ## 5. Open questions
-<!-- Anything the Analyst could not decide. The factory asks these before Gate 1. -->
-- none
+The requirements above currently assume the first answer in each.
+
+1. **Resigned officers:** only current officers are matched ("still appointed"). Should resigned appointments that overlapped a disqualification also be reported? This would process more personal data.
+2. **Roles:** secretaries are left out, and every other role (including LLP members) is matched and can be flagged. Is that the right set?
+3. **Weak company links:** officers are fetched for every linked company, including name-only links (confidence 0.5), and the report shows the link method. Should name-only links be left out?
+4. **Retention:** cached responses and the database keep officers' names and birth months until deleted by hand (a later load replaces table rows, not old cache entries). Is that acceptable, or should the system delete cache entries older than a set age?
+
+### Choices for review at Gate 1
+Made where the request was silent:
+- Full names must be equal: a missing or extra middle name means no match.
+- A name search stops at 500 results; truncated searches are counted, so a match could be missed for very common names.
+- Disqualified officers who match no stored officer are not stored in the database.
+- Only the birth month and year of a disqualified officer are stored.
+- The disqualification reason (act and section) is not stored or reported.
+- Periods include both end days. A permission with a missing date covers nothing, and partial cover leaves the match flagged.
+- A cached response is used for 30 days by default.
+- A company the API does not know (404) does not fail the load.
+- Contract values are listed per award and not totalled, since an award can have several suppliers.
+- The REQ-NFR-004 limits are proposed by the Analyst.
+
+## 6. Changes to earlier features
+- none: this feature adds tables, commands and `links stats` lines without changing earlier behaviour.
