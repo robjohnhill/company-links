@@ -2,6 +2,8 @@
 
 Shared steps and the {date:Date} and {value:Quoted} types are in common_steps.py.
 """
+import csv
+import io
 import zipfile
 
 from behave import given, then, when
@@ -150,9 +152,9 @@ def assert_not_in_output(context, values):
     assert not leaked, f"data values {leaked} in output: {output(context)!r}"
 
 
-@then("the error message gives line 3 and the cause")
-def error_gives_line_and_cause(context):
-    expected = f"error: line 3: {context.expected_cause}"
+@then("the error message gives line {line:d} and the cause")
+def error_gives_line_and_cause(context, line):
+    expected = f"error: line {line}: {context.expected_cause}"
     lines = context.result.stderr.splitlines()
     assert lines == [expected], f"stderr {context.result.stderr!r}, expected {expected!r}"
 
@@ -233,3 +235,138 @@ def latest_run_counts(context, count, rejected):
     actual = load_runs(context, '"rows", rejected_rows')[-1]
     assert actual == (count, rejected), (
         f"latest rows, rejected_rows: {actual}, expected {(count, rejected)}")
+
+
+# Split records and empty lines (REQ-CH-030, 031)
+
+def fields_of(line):
+    return next(csv.reader([line]))
+
+
+def quoted(fields):
+    """Fields as one all-quoted CSV line, without a line ending."""
+    out = io.StringIO()
+    csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="").writerow(fields)
+    return out.getvalue()
+
+
+def split_line(line, first, second):
+    """Break a record after `first` fields (design 4.5).
+
+    The second line starts with the comma, so it has `second` fields, the first
+    empty. Where that is not the record's remainder, fields are dropped or added.
+    """
+    fields = fields_of(line)
+    head, rest = fields[:first], fields[first:]
+    assert len(head) == first and rest, f"cannot split {len(fields)} fields after {first}"
+    tail = (rest + [SURPLUS_VALUE] * second)[:second - 1]
+    halves = [quoted(head), "," + quoted(tail)]
+    assert [len(fields_of(half)) for half in halves] == [first, second], halves
+    return halves
+
+
+def write_lines(context, name, lines):
+    data = "".join(f"{line}\r\n" for line in lines).encode("utf-8")
+    context.snapshot_file = write_bytes(context, name, data)
+
+
+@given('a snapshot file dated {date:Date} of companies "{first:Quoted}", "{second:Quoted}" '
+       'and "{third:Quoted}"')
+def snapshot_of_three_numbers(context, date, first, second, third):
+    # Every stored column has a value, so a value lost in a repair would show.
+    support.write_snapshot(context, date, [
+        support.company(number, DissolutionDate="05/06/2020",
+                        **{"SICCode.SicText_1": "62012 - Invented trade"})
+        for number in (first, second, third)])
+
+
+@given('the record of "{number:Quoted}" is split into a line of {first:d} fields '
+       'and a line of {second:d} fields')
+def split_record_of(context, number, first, second):
+    lines = lines_of(context.snapshot_rows)
+    index = 1 + [row["CompanyNumber"] for row in context.snapshot_rows].index(number)
+    context.unsplit_data = (context.workdir / context.snapshot_file).read_bytes()
+    lines[index:index + 1] = split_line(lines[index], first, second)
+    write_lines(context, context.snapshot_file, lines)
+
+
+@given("a snapshot file dated {date:Date} whose record starting on line 3 is split into "
+       "a line of {first:d} fields and a line of {second:d} fields")
+def snapshot_with_unrepairable_split(context, date, first, second):
+    rows = [distinctive_row("TS900001", "NARWHAL"), distinctive_row("TS900002", "AXOLOTL"),
+            distinctive_row("TS900003", "QUOKKA")]
+    lines = lines_of(rows)
+    lines[2:3] = split_line(lines[2], first, second)
+    write_lines(context, support.snapshot_name(date), lines)
+    context.expected_cause = "too few fields"
+    context.data_values = [value for row in rows for value in row.values()] + [SURPLUS_VALUE]
+
+
+@given("a snapshot file dated {date:Date} with an empty line 2, a split record on "
+       "lines 3 and 4, and a row with too few fields on line 5")
+def snapshot_with_counted_lines(context, date):
+    lines = lines_of([distinctive_row("TS900001", "NARWHAL"),
+                      distinctive_row("TS900002", "AXOLOTL")])
+    short, context.expected_cause = bad_line(lines[2], "too few fields")
+    write_lines(context, support.snapshot_name(date),
+                [lines[0], "", *split_line(lines[1], 52, 4), short])
+
+
+@given("the file has an empty line between the two data rows and another at the end")
+def add_empty_lines(context):
+    header, first, second = lines_of(context.snapshot_rows)
+    write_lines(context, context.snapshot_file, [header, first, "", second, ""])
+
+
+@given("a snapshot with a company whose quoted CompanyName contains a line break "
+       "followed by a comma")
+def company_with_break_in_name(context):
+    context.company_name = "INVENTED BROKEN\r\n,NAME LTD"
+    support.write_snapshot(
+        context, BAD_DATE, [support.company("TS000001", CompanyName=context.company_name)])
+    data = (context.workdir / context.snapshot_file).read_bytes()
+    assert b'\r\n,NAME LTD"' in data, "no physical line starts with the comma"
+
+
+@then("its name keeps the line break and the comma")
+def name_keeps_break(context):
+    actual = [row[0] for row in support.query(context, "SELECT name FROM companies")]
+    assert actual == [context.company_name], f"names {actual!r}, expected {context.company_name!r}"
+
+
+@then('every column of "{number:Quoted}" holds the same value as if its record had not '
+      'been split')
+def columns_as_unsplit(context, number):
+    # Load the file as it was before the split into a second database and compare.
+    name = f"unsplit/{context.snapshot_file}"
+    (context.workdir / "unsplit").mkdir()
+    write_bytes(context, name, context.unsplit_data)
+    result = context.result
+    support.run_ok(context, "load", "companies", "--file", name, "--db", "unsplit/links.duckdb")
+    context.result = result
+    sql = "SELECT * FROM companies WHERE company_number = ?"
+    expected = support.query(context, sql, [number], db="unsplit/links.duckdb")
+    actual = support.query(context, sql, [number])
+    assert len(expected) == 1, f"the unsplit file holds {len(expected)} rows for {number}"
+    assert actual == expected, f"{number} is {actual}, expected {expected}"
+
+
+@then('"companies" holds only the company numbers "{first:Quoted}", "{second:Quoted}" '
+      'and "{third:Quoted}"')
+def companies_holds_three(context, first, second, third):
+    actual = support.company_numbers(context)
+    assert actual == sorted([first, second, third]), f"company numbers: {actual}"
+
+
+@then('the latest "load_runs" row has rows {count:d}, rejected_rows {rejected:d} '
+      'and repaired_rows {repaired:d}')
+def latest_run_counts_with_repairs(context, count, rejected, repaired):
+    actual = load_runs(context, '"rows", rejected_rows, repaired_rows')[-1]
+    expected = (count, rejected, repaired)
+    assert actual == expected, f"latest rows, rejected, repaired: {actual}, expected {expected}"
+
+
+@then("each row has repaired_rows {count:d}")
+def each_run_repaired(context, count):
+    actual = [row[0] for row in load_runs(context, "repaired_rows")]
+    assert all(value == count for value in actual), f"repaired_rows: {actual}"
