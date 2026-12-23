@@ -1,9 +1,9 @@
 ---
 id: ADR-0002
 title: DuckDB tables are the shared interface, holding one snapshot per feed
-status: draft
+status: approved
 owner:
-approved_by:
+approved_by: autopilot
 supersedes:
 date: 2026-12-23
 ---

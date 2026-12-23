@@ -32,3 +32,15 @@ VERDICT: FAIL
 - NOTE: For the design: state the use of DuckDB's CSV reader, as the request requires, and how its errors are reduced to line number and cause, because its messages can quote the offending line. REQ-NFR-001 and REQ-NFR-002 have only a `@manual` scenario, so no CI phase checks them.
 - NOTE: No RISK raised. The schema is new, a failed load changes nothing, an older snapshot is refused, the data can be reloaded from the source file, no API key is used and no disqualification records are loaded.
 VERDICT: PASS
+
+## Gate 2 attempt 1
+- NOTE: Every requirement maps to a component, and the design's CLI output, table types and error messages are exact enough for the Test Engineer to target. The design uses DuckDB's CSV reader, as the request requires, and settles the Gate 1 notes on zips with several CSVs, empty statuses and content-free errors.
+- NOTE: Checked against the existing code: `duckdb==1.5.6` is pinned, `requirements-dev.txt` includes it for the step definitions, the `Dockerfile` copies `src/`, and `deploy/env.sh cmd` passes `LINKS_DB`, `LINKS_DATA` and host networking. "No deployment impact" is correct.
+- NOTE: DuckDB and Python's `csv` may disagree on what is malformed (ADR-0001 accepts this). If DuckDB rejects a row that `first_bad_row` accepts, the user gets the generic error with no line number, which falls short of REQ-CH-028. Unit-test the likely cases early: a quote inside an unquoted field, text after a closing quote, a bare CR, and a line over DuckDB's maximum line size.
+- NOTE: The design relies on DuckDB strict mode rejecting short, long and cut-off rows, but this has not been shown yet. The first risk row covers it: test it first, and revise the design if it does not hold.
+- NOTE: `--db` is accepted both before and after the command. In argparse a sub-command's default can overwrite the value given before it, so use `default=argparse.SUPPRESS` on the sub-commands and unit-test both positions.
+- NOTE: The generic error shows only an exception class name, so a full disk or a locked database is hard to recognise. Fixed messages for these two cases would help without leaking row content.
+- NOTE: A killed load can leave the extracted CSV (several GB) beside the database. Consider removing stale temporary directories at the start of the next load.
+- NOTE: REQ-NFR-001 and REQ-NFR-002 are still checked only by hand. Run `scripts/measure_load.py` on the synthetic 5.5 million row file before release, as the design says.
+- NOTE: No RISK raised. This is the first schema, so nothing is migrated. The table replacement is one transaction, older snapshots are refused, and the data can be rebuilt from the source file. The feature uses no secrets, loads no disqualification records and does not change the deployment.
+VERDICT: PASS
