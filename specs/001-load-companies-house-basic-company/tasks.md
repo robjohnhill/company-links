@@ -64,7 +64,7 @@ against each other's code.
   - Depends on: T1
   - Done when: `stats_lines` follows design 4.4, opens read-only and creates nothing when there is no snapshot; unit tests fill the tables directly; lint clean
 
-- [ ] **T9: Load a snapshot into `companies`** `REQ-CH-009` `REQ-CH-010` `REQ-CH-011` `REQ-CH-012` `REQ-CH-013` `REQ-CH-014` `REQ-CH-015` `REQ-CH-016` `REQ-CH-017` `REQ-CH-022` `REQ-CH-023` `REQ-CH-024` `REQ-CH-026` `REQ-CH-027` `REQ-CH-028` `REQ-CH-029` `REQ-NFR-001` `REQ-NFR-002`
+- [x] **T9: Load a snapshot into `companies`** `REQ-CH-009` `REQ-CH-010` `REQ-CH-011` `REQ-CH-012` `REQ-CH-013` `REQ-CH-014` `REQ-CH-015` `REQ-CH-016` `REQ-CH-017` `REQ-CH-022` `REQ-CH-023` `REQ-CH-024` `REQ-CH-026` `REQ-CH-027` `REQ-CH-028` `REQ-CH-029` `REQ-NFR-001` `REQ-NFR-002`
   - Track: dev
   - Files: src/links/companies/load.py, tests/test_load.py
   - Depends on: T1, T5, T6, T7
