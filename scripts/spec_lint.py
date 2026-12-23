@@ -146,7 +146,7 @@ class Lint:
                 elif vs[0] not in fl.CRITIC_VERDICTS:
                     self.err(p, ln, "REV002", f"bad verdict '{vs[0]}' (PASS|QUESTIONS|FAIL)")
 
-        for p in sorted((d / "phases").glob("*.md")) if (d / "phases").is_dir() else []:
+        for p in sorted((d / "phases").glob("P[0-9][0-9]-*.md")) if (d / "phases").is_dir() else []:
             self.summary(p)
 
     def revised_reqs(self, d: Path) -> list:
