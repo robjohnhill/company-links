@@ -29,7 +29,7 @@ requirement of an earlier feature changes.
   - Done when: `check_base_url` and `Client` follow design 4.1 and 4.2; unit tests cover every case in the "Client" row of design 4.10, using a local server and a fake clock and sleep; lint clean
   - Flags: complex
 
-- [ ] **T3: Project script: real-data disqualification run** `REQ-DISQ-019` `REQ-DISQ-027` `REQ-DISQ-043`
+- [x] **T3: Project script: real-data disqualification run** `REQ-DISQ-019` `REQ-DISQ-027` `REQ-DISQ-043`
   - Track: dev
   - Files: scripts/refresh_disqualified.sh, tests/test_refresh_disqualified.py, docs/scripts.md
   - Depends on: none
