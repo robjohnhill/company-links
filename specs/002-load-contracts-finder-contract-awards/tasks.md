@@ -117,7 +117,7 @@ used by more than one of T11 to T13. Reuse the steps already in `specs/steps/`
   - Done when: the earlier schema, database creation, snapshot-and-linking, re-link and stats steps are defined, including the two new steps of feature 001's "A contracts load does not change the company load counts"; all those scenarios are runnable
   - Note: the REQ-NFR-003 scenario is `@manual` and needs no step definitions; it is run with the T8 scripts
 
-- [ ] **T15: Street address postcode and postcode count steps** `REQ-CON-042` `REQ-CON-043`
+- [x] **T15: Street address postcode and postcode count steps** `REQ-CON-042` `REQ-CON-043`
   - Track: test
   - Files: specs/steps/contracts_support.py, specs/steps/contracts_storage_steps.py, specs/steps/contracts_link_steps.py
   - Depends on: T10, T12, T13
