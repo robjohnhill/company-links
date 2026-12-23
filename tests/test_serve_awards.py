@@ -90,12 +90,26 @@ class ServeAwardsTests(unittest.TestCase):
                 elif match is None:
                     seen["unmatched"] += 1
                 elif "address" in party:
-                    self.assertEqual(party["address"]["postalCode"], match["postcode"])
+                    self.assertTrue(party["address"]["streetAddress"].endswith(
+                        ", " + match["postcode"]))
                     seen["name_postcode"] += 1
                 else:
                     self.assertTrue(match["status"].startswith("Active"))
                     seen["name"] += 1
             self.assertEqual(set(seen.values()), {100}, companies)
+
+    def test_postcodes_are_only_at_the_end_of_the_street_address(self):
+        # REQ-CON-042, REQ-NFR-003: as the real service does, no `postalCode`.
+        by_name = {c["name"]: c["postcode"] for c in map(company, range(1, 1001))}
+        for i in range(1, 401):
+            party = serve_awards.release(i, 1000)["parties"][0]
+            if i % 4 not in (0, 2):
+                self.assertNotIn("address", party)
+                continue
+            # 2: the postcode of the supplier's company; 0: one no company has.
+            postcode = by_name[party["name"]] if i % 4 == 2 else "ZZ1 1ZZ"
+            self.assertEqual(party["address"], {
+                "streetAddress": f"{i} Invented Street, Exampletown, {postcode}"})
 
     def test_unknown_path_and_page_are_404(self):
         base = self.serve(10, 10)
