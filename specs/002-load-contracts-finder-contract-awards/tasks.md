@@ -60,7 +60,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: T1
   - Done when: `stats_lines` follows design 4.6, stays read-only and leaves a feature 001 database unchanged; rejected and repaired counts come from the latest `companies` load; existing inserted `load_runs` rows in `test_stats.py` have `feed = 'companies'`; lint clean
 
-- [ ] **T8: Project scripts: fixture award service and contracts measurement** `REQ-NFR-003`
+- [x] **T8: Project scripts: fixture award service and contracts measurement** `REQ-NFR-003`
   - Track: dev
   - Files: scripts/serve_awards.py, scripts/measure_contracts.py, tests/test_serve_awards.py, tests/test_measure_contracts.py, docs/scripts.md
   - Depends on: none
