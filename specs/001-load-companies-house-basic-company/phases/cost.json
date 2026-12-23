@@ -204,7 +204,17 @@
       "run": "test-engineer:P4P5 T15",
       "usd": 0.3806,
       "at": "2026-12-23T22:06:28Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T15",
+      "usd": 0.3983,
+      "at": "2026-12-23T22:09:46Z"
+    },
+    {
+      "run": "developer:P4P5 T14",
+      "usd": 0.8194,
+      "at": "2026-12-23T22:12:02Z"
     }
   ],
-  "total_usd": 16.4226
+  "total_usd": 17.6403
 }

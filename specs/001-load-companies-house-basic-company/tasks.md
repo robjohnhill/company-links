@@ -77,7 +77,7 @@ Step files must not define the same or overlapping patterns (behave rejects
 ambiguous steps). T10 owns every shared step; T11 to T13 define only their own.
 Follow design 4.5.
 
-- [ ] **T14: Repair a record split across two lines** `REQ-CH-030` `REQ-CH-031` `REQ-CH-017`
+- [x] **T14: Repair a record split across two lines** `REQ-CH-030` `REQ-CH-031` `REQ-CH-017`
   - Track: dev
   - Files: src/links/companies/diagnose.py, src/links/companies/load.py, src/links/companies/snapshot.py, src/links/db.py, src/links/stats.py, src/links/__main__.py, scripts/measure_load.py, tests/test_load.py, tests/test_diagnose.py, tests/test_snapshot.py, tests/test_db.py, tests/test_stats.py, tests/test_cli.py, tests/test_measure_load.py
   - Depends on: T9

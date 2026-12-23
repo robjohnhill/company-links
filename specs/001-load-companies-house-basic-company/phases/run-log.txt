@@ -116,3 +116,8 @@
 - 2026-12-23T22:05:02+00:00 P4P5 T14: developer ok cost 0.25
 - 2026-12-23T22:06:28+00:00 P4P5 T15: test-engineer ok cost 0.38
 - 2026-12-23T22:06:28+00:00 STOP P4P5: T14 reported a SPEC GAP: T14's `Files:` list leaves out files that `design.md` requires changing, so the planner needs to widen it (REQ-CH-001, 016, 021, 030)
+- 2026-12-23T22:07:51+00:00 next: P4P5
+- 2026-12-23T22:07:51+00:00 P4P5 T14: start developer, cap 10.00
+- 2026-12-23T22:07:51+00:00 P4P5 T15: start test-engineer, cap 10.00
+- 2026-12-23T22:09:46+00:00 P4P5 T15: test-engineer ok cost 0.40
+- 2026-12-23T22:12:02+00:00 P4P5 T14: developer ok cost 0.82
