@@ -77,6 +77,65 @@ _SCHEMA = (
         companies_snapshot_date DATE
     )
     """,
+    # Disqualification tables (feature 003): the latest load only, no keys.
+    """
+    CREATE TABLE IF NOT EXISTS officers (
+        company_number VARCHAR,
+        officer_id VARCHAR,
+        name VARCHAR,
+        officer_role VARCHAR,
+        appointed_on DATE,
+        birth_month INTEGER,
+        birth_year INTEGER,
+        name_key VARCHAR,
+        fetched_at TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS disqualified_officers (
+        officer_id VARCHAR,
+        name VARCHAR,
+        birth_month INTEGER,
+        birth_year INTEGER,
+        name_key VARCHAR,
+        fetched_at TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS disqualifications (
+        officer_id VARCHAR,
+        "position" INTEGER,
+        case_identifier VARCHAR,
+        disqualified_from DATE,
+        disqualified_until DATE,
+        disqualified_until_unreadable BOOLEAN,
+        company_names VARCHAR[]
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS permissions_to_act (
+        officer_id VARCHAR,
+        company_name VARCHAR,
+        granted_on DATE,
+        expires_on DATE,
+        court_name VARCHAR
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS disqualification_matches (
+        company_number VARCHAR,
+        appointment_officer_id VARCHAR,
+        officer_role VARCHAR,
+        appointed_on DATE,
+        disqualified_officer_id VARCHAR,
+        "position" INTEGER,
+        name_key VARCHAR,
+        birth_month INTEGER,
+        birth_year INTEGER,
+        method VARCHAR,
+        status VARCHAR
+    )
+    """,
 )
 
 
