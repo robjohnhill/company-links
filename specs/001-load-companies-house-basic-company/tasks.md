@@ -28,7 +28,7 @@ against each other's code.
   - Done when: all three behave as in design section 8 and each has a row in `docs/scripts.md`; unit tests pass without the `links load` command existing (run the CLI as a subprocess and stub it in tests); `measure_load.py` tests cover the failure, time-limit and memory-limit exits and that only counts and measurements are printed; lint clean
   - Note: one task for all three scripts because they share `docs/scripts.md`
 
-- [ ] **T3: CLI commands and error printing** `REQ-CH-001` `REQ-CH-003` `REQ-CH-005` `REQ-CH-007` `REQ-CH-017` `REQ-CH-029`
+- [x] **T3: CLI commands and error printing** `REQ-CH-001` `REQ-CH-003` `REQ-CH-005` `REQ-CH-007` `REQ-CH-017` `REQ-CH-029`
   - Track: dev
   - Files: src/links/__main__.py, tests/test_cli.py
   - Depends on: T1
