@@ -83,7 +83,7 @@ Follow design 4.5.
   - Depends on: none
   - Done when: `support.py` writes synthetic snapshots (real header layout, CSV or zip) and queries the database; `common_steps.py` defines the steps for running a command, exit code, error message, output line, database states (none, empty file, initialised, loaded snapshot), `a snapshot ... file dated ...` setups, loading the file (again), row counts, `"companies" is unchanged` and `holds only`, plus the steps only the schema and location scenarios use; scenarios tagged @REQ-CH-001 to 003 are runnable
 
-- [ ] **T11: Download steps** `REQ-CH-004` `REQ-CH-005` `REQ-CH-006` `REQ-CH-007` `REQ-CH-008`
+- [x] **T11: Download steps** `REQ-CH-004` `REQ-CH-005` `REQ-CH-006` `REQ-CH-007` `REQ-CH-008`
   - Track: test
   - Files: specs/steps/download_steps.py
   - Depends on: T10
