@@ -117,6 +117,7 @@ class StatsTests(unittest.TestCase):
             "Repaired rows: 0",
             "Contracts: 1",
             "Awarded suppliers: 5",
+            "Suppliers with a postcode: 0",
             "Linked by company_number: 1",
             "Linked by name_postcode: 1",
             "Linked by name: 1",
@@ -131,12 +132,24 @@ class StatsTests(unittest.TestCase):
             "no snapshot loaded",
             "Contracts: 1",
             "Awarded suppliers: 1",
+            "Suppliers with a postcode: 0",
             "Linked by company_number: 0",
             "Linked by name_postcode: 0",
             "Linked by name: 0",
             "Unmatched: 1",
             "Links made against snapshot: none",
         ])
+
+    # REQ-CON-043
+    def test_suppliers_with_a_postcode(self):
+        self.fill_contracts([("unmatched", None)] * 5)
+        con = connect(self.path)
+        # Null and empty do not count; a value that is no UK postcode does.
+        for i, postcode in enumerate(("ZZ1 1ZZ", "99999", "", None, "zz22zz")):
+            con.execute("UPDATE contract_suppliers SET postcode = ? "
+                        "WHERE supplier_id = ?", [postcode, f"supplier-{i}"])
+        con.close()
+        self.assertIn("Suppliers with a postcode: 3", stats_lines(self.path))
 
     # REQ-CON-040 REQ-CON-041
     def test_older_links_are_reported(self):
