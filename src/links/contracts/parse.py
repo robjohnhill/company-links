@@ -17,6 +17,10 @@ _NUMBER = re.compile(r"[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?")
 _SHORT_NUMBER = re.compile(r"[0-9]{1,7}")
 _AMOUNT_LIMIT = Decimal(10) ** 16  # value_amount is DECIMAL(18,2)
 _PENNY = Decimal("0.01")
+# REQ-CON-042. Explicit letter classes: re.IGNORECASE also matches non-ASCII
+# letters. The lookarounds reject a match touching any letter or digit.
+_STREET_POSTCODE = re.compile(
+    r"(?<![^\W_])[A-Za-z]{1,2}[0-9][A-Za-z0-9]? ?[0-9][A-Za-z]{2}(?![^\W_])")
 
 
 @dataclass(frozen=True)
@@ -202,12 +206,24 @@ def _supplier(supplier_id: str, entry_name: str | None, party: dict | None,
     return Supplier(
         supplier_id=supplier_id,
         name=_text(party.get("name")),
-        postcode=_text(_object(party.get("address")).get("postalCode")),
+        postcode=_postcode(_object(party.get("address"))),
         identifier_scheme=_text(identifier.get("scheme")),
         identifier_id=_text(identifier.get("id")),
         coh_number=_coh_number(party),
         generated=generated,
     )
+
+
+def _postcode(address: dict) -> str | None:
+    """`postalCode`, else the last postcode in `streetAddress` (REQ-CON-042)."""
+    postcode = _text(address.get("postalCode"))
+    if postcode is not None:
+        return postcode
+    street = address.get("streetAddress")
+    if not isinstance(street, str):
+        return None
+    found = _STREET_POSTCODE.findall(street)
+    return found[-1] if found else None
 
 
 def _coh_number(party: dict) -> str | None:

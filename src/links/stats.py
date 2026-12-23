@@ -60,6 +60,9 @@ def _contract_lines(con: duckdb.DuckDBPyConnection, snapshot: date | None) -> li
     """Contract counts, link coverage and the age of the links."""
     contracts = con.execute("SELECT count(*) FROM contracts").fetchone()[0]
     suppliers = con.execute("SELECT count(*) FROM contract_suppliers").fetchone()[0]
+    with_postcode = con.execute(  # REQ-CON-043
+        "SELECT count(*) FROM contract_suppliers WHERE postcode <> ''"
+    ).fetchone()[0]
     methods = dict(con.execute(
         "SELECT method, count(*) FROM supplier_company_links GROUP BY method"
     ).fetchall())
@@ -71,6 +74,7 @@ def _contract_lines(con: duckdb.DuckDBPyConnection, snapshot: date | None) -> li
     lines = [
         f"Contracts: {contracts}",
         f"Awarded suppliers: {suppliers}",
+        f"Suppliers with a postcode: {with_postcode}",
         *(f"Linked by {method}: {methods.get(method, 0)}" for method in _LINK_METHODS),
         f"Unmatched: {methods.get('unmatched', 0)}",
         f"Links made against snapshot: {made_against}",

@@ -196,6 +196,60 @@ class SupplierTests(unittest.TestCase):
                          ("GB-SRS", "1234"))
 
 
+class PostcodeTests(unittest.TestCase):
+    def postcode(self, **address):
+        (supplier,) = suppliers_of([{"id": "p1"}], [party(address=address)])
+        return supplier.postcode
+
+    def check(self, cases):
+        for street, expected in cases.items():
+            with self.subTest(street=street):
+                self.assertEqual(self.postcode(streetAddress=street), expected)
+
+    # REQ-CON-042
+    def test_every_outward_form_case_and_spacing(self):
+        forms = ("Z1 1ZZ", "Z11 1ZZ", "Z1A 1ZZ", "ZZ1 1ZZ", "ZZ11 1ZZ", "ZZ1A 1ZZ",
+                 "zz1a 1Zz", "ZZ11ZZ", "zz11zz")
+        self.check({f"1 Invented Road, {form}, Exampleland": form for form in forms})
+        self.check({"ZZ1 1ZZ": "ZZ1 1ZZ"})
+
+    # REQ-CON-042
+    def test_only_one_ordinary_space(self):
+        self.check({f"1 Invented Road ZZ1{gap}1ZZ": None
+                    for gap in ("  ", "\t", "\n", "\u00a0")})
+
+    # REQ-CON-042
+    def test_must_not_touch_a_letter_or_digit(self):
+        self.check({street: None for street in (
+            "Unit REFZZ1 1ZZ", "Unit 9ZZ1 1ZZ", "Unit ZZ1 1ZZA", "Unit ZZ1 1ZZ9",
+            "Unit \u00e9ZZ1 1ZZ", "Unit ZZ1 1ZZ\u00e9", "Unit ZZ1 1ZZ\u0663",
+            "1 Invented Road, ZZ1", "")})
+        self.check({street: "ZZ1 1ZZ" for street in (
+            "_ZZ1 1ZZ_", "(ZZ1 1ZZ).", "Unit-ZZ1 1ZZ-Exampletown")})
+
+    # REQ-CON-042
+    def test_last_of_several(self):
+        self.check({"PO Box ZZ1 1ZZ, Exampletown, ZZ2 2ZZ": "ZZ2 2ZZ"})
+
+    # REQ-CON-042
+    def test_street_address_missing_or_not_text(self):
+        for address in ({}, {"streetAddress": 7}, {"streetAddress": ["ZZ1 1ZZ"]},
+                        {"postalCode": "", "locality": "ZZ1 1ZZ"}):
+            with self.subTest(address=address):
+                self.assertIsNone(self.postcode(**address))
+
+    # REQ-CON-042
+    def test_postal_code_wins_unless_missing_or_empty(self):
+        cases = {"ZZ1 1ZZ": "ZZ1 1ZZ", "99999": "99999", "  ": "  ", 99999: "99999",
+                 "": "ZZ2 2ZZ", None: "ZZ2 2ZZ"}
+        for postal_code, expected in cases.items():
+            with self.subTest(postal_code=postal_code):
+                self.assertEqual(
+                    self.postcode(postalCode=postal_code,
+                                  streetAddress="1 Invented Road, ZZ2 2ZZ"),
+                    expected)
+
+
 class RankTests(unittest.TestCase):
     # REQ-CON-016
     def test_timestamps_are_utc_and_need_a_time(self):
