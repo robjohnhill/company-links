@@ -122,7 +122,7 @@ Reuse the steps already in `specs/steps/` (for example `the output is the line`,
   - Done when: a threaded fixture API (design 4.9: scripted answers, delays, request log) and builders for linked companies exist; the shared steps cover the fixture case and its variants (officers loaded, both loads run, disqualification from/until), `I load officers` / `I load disqualifications` (also with `--max-age 0`), `both loads are run` (and the report written), `each exit code is 0`, `the match has status`, `all database rows are unchanged`; the scenarios tagged @REQ-DISQ-001 and "Officers of linked companies are loaded" are runnable
   - Note: the existing `no two requests overlapped` step assumes the contracts service's `pages`; generalise it so it serves both fixtures and the contracts scenarios still pass. Loading contracts sets `context.service`, so point `context.service` at the fixture API after that setup
 
-- [ ] **T16: Officer list, name search and candidate steps** `REQ-DISQ-013` `REQ-DISQ-016` `REQ-DISQ-017` `REQ-DISQ-018` `REQ-DISQ-020` `REQ-DISQ-021` `REQ-DISQ-022` `REQ-DISQ-023` `REQ-DISQ-024` `REQ-DISQ-025` `REQ-DISQ-026` `REQ-DISQ-027` `REQ-DISQ-028` `REQ-DISQ-029` `REQ-DISQ-030` `REQ-DISQ-050` `REQ-DISQ-055` `REQ-DISQ-057` `REQ-DISQ-062`
+- [x] **T16: Officer list, name search and candidate steps** `REQ-DISQ-013` `REQ-DISQ-016` `REQ-DISQ-017` `REQ-DISQ-018` `REQ-DISQ-020` `REQ-DISQ-021` `REQ-DISQ-022` `REQ-DISQ-023` `REQ-DISQ-024` `REQ-DISQ-025` `REQ-DISQ-026` `REQ-DISQ-027` `REQ-DISQ-028` `REQ-DISQ-029` `REQ-DISQ-030` `REQ-DISQ-050` `REQ-DISQ-055` `REQ-DISQ-057` `REQ-DISQ-062`
   - Track: test
   - Files: specs/steps/disqualified_load_steps.py
   - Depends on: T15
