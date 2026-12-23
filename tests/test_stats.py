@@ -52,8 +52,9 @@ class StatsTests(unittest.TestCase):
     def test_repaired_rows_come_from_latest_finished_load(self):
         self.fill(["Active"])
         con = connect(self.path)
-        con.execute("INSERT INTO load_runs (rejected_rows, repaired_rows, finished_at) "
-                    "VALUES (0, 9, '2026-12-02'), (4, 3, '2026-12-03')")
+        con.execute("INSERT INTO load_runs (feed, rejected_rows, repaired_rows, finished_at) "
+                    "VALUES ('companies', 0, 9, '2026-12-02'), "
+                    "('companies', 4, 3, '2026-12-03')")
         con.close()
         self.assertEqual(stats_lines(self.path)[-2:],
                          ["Rejected rows: 4", "Repaired rows: 3"])
@@ -83,6 +84,100 @@ class StatsTests(unittest.TestCase):
     def test_initialised_but_nothing_loaded(self):
         self.fill([])
         self.assertEqual(stats_lines(self.path), ["no snapshot loaded"])
+
+    def fill_contracts(self, links):
+        """A contracts load with one supplier per (method, snapshot date) link."""
+        con = connect(self.path)
+        try:
+            init_schema(con)
+            con.execute("INSERT INTO load_runs (feed, rejected_rows, finished_at) "
+                        "VALUES ('contracts', 5, '2026-12-20')")
+            con.execute("INSERT INTO contracts (ocid, award_id) VALUES ('ocid-test', 'a')")
+            for i, (method, made_against) in enumerate(links):
+                key = ["ocid-test", "a", f"supplier-{i}"]
+                con.execute("INSERT INTO contract_suppliers (ocid, award_id, supplier_id) "
+                            "VALUES (?, ?, ?)", key)
+                con.execute(
+                    "INSERT INTO supplier_company_links (ocid, award_id, supplier_id, "
+                    "method, companies_snapshot_date) VALUES (?, ?, ?, ?, ?)",
+                    [*key, method, made_against])
+        finally:
+            con.close()
+
+    # REQ-CON-026 REQ-CON-040 REQ-CON-041 REQ-CH-021
+    def test_contract_block_follows_company_block(self):
+        current = date(2026, 12, 1)
+        self.fill(["Active"], [(datetime(2026, 12, 2), 2)])
+        self.fill_contracts([(method, current) for method in (
+            "company_number", "name_postcode", "name", "unmatched", "unmatched")])
+        self.assertEqual(stats_lines(self.path), [
+            "Active: 1",
+            "Latest snapshot: 2026-12-01",
+            "Rejected rows: 2",
+            "Repaired rows: 0",
+            "Contracts: 1",
+            "Awarded suppliers: 5",
+            "Linked by company_number: 1",
+            "Linked by name_postcode: 1",
+            "Linked by name: 1",
+            "Unmatched: 2",
+            "Links made against snapshot: 2026-12-01",
+        ])
+
+    # REQ-CON-026 REQ-CON-040 REQ-CON-041
+    def test_contracts_without_companies(self):
+        self.fill_contracts([("unmatched", None)])
+        self.assertEqual(stats_lines(self.path), [
+            "no snapshot loaded",
+            "Contracts: 1",
+            "Awarded suppliers: 1",
+            "Linked by company_number: 0",
+            "Linked by name_postcode: 0",
+            "Linked by name: 0",
+            "Unmatched: 1",
+            "Links made against snapshot: none",
+        ])
+
+    # REQ-CON-040 REQ-CON-041
+    def test_older_links_are_reported(self):
+        self.fill(["Active"], [(datetime(2026, 12, 2), 0)])
+        self.fill_contracts([("name", date(2026, 11, 1)), ("name", date(2026, 12, 1))])
+        self.assertEqual(stats_lines(self.path)[-2:], [
+            "Links made against snapshot: 2026-11-01",
+            "links are older than the companies snapshot: run `links link suppliers`",
+        ])
+
+    # REQ-CON-040 REQ-CON-041
+    def test_undated_links_are_older_than_a_snapshot(self):
+        self.fill(["Active"], [(datetime(2026, 12, 2), 0)])
+        self.fill_contracts([("name", date(2026, 12, 1)), ("unmatched", None)])
+        self.assertEqual(stats_lines(self.path)[-2:], [
+            "Links made against snapshot: none",
+            "links are older than the companies snapshot: run `links link suppliers`",
+        ])
+
+    # REQ-CON-040 REQ-CON-041
+    def test_no_links(self):
+        self.fill(["Active"], [(datetime(2026, 12, 2), 0)])
+        self.fill_contracts([])
+        self.assertEqual(stats_lines(self.path)[-1], "Links made against snapshot: none")
+
+    # REQ-CH-021 REQ-CON-026
+    def test_feature_001_database_is_left_unchanged(self):
+        self.fill(["Active"], [(datetime(2026, 12, 2), 1)])
+        con = connect(self.path)
+        for table in ("contracts", "contract_suppliers", "supplier_company_links"):
+            con.execute(f"DROP TABLE {table}")
+        con.execute("ALTER TABLE load_runs DROP COLUMN suppliers_without_id")
+        con.close()
+        before = self.path.read_bytes()
+        self.assertEqual(stats_lines(self.path), [
+            "Active: 1",
+            "Latest snapshot: 2026-12-01",
+            "Rejected rows: 1",
+            "Repaired rows: 0",
+        ])
+        self.assertEqual(self.path.read_bytes(), before)
 
 
 if __name__ == "__main__":
