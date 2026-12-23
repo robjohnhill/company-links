@@ -141,7 +141,7 @@ Reuse the steps already in `specs/steps/` (for example `the output is the line`,
   - Done when: the scenarios for incomplete responses, cache purge, base URL, missing key, key never written, redirect, one at a time, retries, caching, failed load and resume, counts-only output and unused personal details are runnable
   - Note: the `@manual` scenarios (rate limit, large cached load) need no step definitions; they are run with the T9 and T12 scripts
 
-- [ ] **T19: Report and stats steps** `REQ-DISQ-035` `REQ-DISQ-036` `REQ-DISQ-037` `REQ-DISQ-038` `REQ-DISQ-039` `REQ-DISQ-040` `REQ-DISQ-041` `REQ-DISQ-042` `REQ-DISQ-043` `REQ-DISQ-044` `REQ-DISQ-045` `REQ-DISQ-046` `REQ-DISQ-047` `REQ-DISQ-058` `REQ-DISQ-059` `REQ-DISQ-061` `REQ-DISQ-062`
+- [x] **T19: Report and stats steps** `REQ-DISQ-035` `REQ-DISQ-036` `REQ-DISQ-037` `REQ-DISQ-038` `REQ-DISQ-039` `REQ-DISQ-040` `REQ-DISQ-041` `REQ-DISQ-042` `REQ-DISQ-043` `REQ-DISQ-044` `REQ-DISQ-045` `REQ-DISQ-046` `REQ-DISQ-047` `REQ-DISQ-058` `REQ-DISQ-059` `REQ-DISQ-061` `REQ-DISQ-062`
   - Track: test
   - Files: specs/steps/disqualified_report_steps.py
   - Depends on: T15
