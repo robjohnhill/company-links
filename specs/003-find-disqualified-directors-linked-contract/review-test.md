@@ -23,3 +23,23 @@ Reviewed at `f6b87a1`: the tests and steps of feature 003. The diff against `mai
 - NON-BLOCKING: `traceability.md:7`, `:9`, `:26`, `:40`, `:51`, `:58`, `:70`: compiled `__pycache__/*.pyc` files are listed as tests. Coverage is unaffected. The generator is a factory script, so the fix belongs in the software-factory repo.
 
 VERDICT: PASS
+
+## Attempt 2
+
+Reviewed at `fcdd160`: the change made after attempt 1, which is the `@realdata` scenario, the REQ-NFR-006 scenario and their steps in `specs/steps/disqualified_realdata_steps.py`. `src/`, `tests/` and every other step file are unchanged since attempt 1, so its findings still stand and are not repeated.
+
+**Evidence**
+- Unit suite re-run: 388 tests pass. Acceptance suite re-run: 249 scenarios pass, 0 fail, matching the P5 summary. No step is undefined. 5 scenarios are skipped: 4 `@manual` and the 1 `@realdata`.
+- `traceability.md`: no `**none**` rows. REQ-NFR-006 has an executing scenario.
+- **The real-data check has not run on real data.** P5 records `pending: needs COMPANIES_HOUSE_API_KEY`, a result the factory driver allows.
+- To test its steps anyway, the `@realdata` scenario was run in this review against local fixture servers with 25 invented suppliers, through a wrapper set as `LINKS_CMD`. It passed with a possible match, with none, and with a match that has no case identifier. It asked for exactly 20 companies.
+- 14 faults were then injected one at a time: a failed command, wrong counts, missing rows, IDs or births, a company number in the output, the key in the database or the report, an empty CSV, and too many companies not found. The scenario failed for all 14. No failure output held a name, company number or the key.
+- Two checks were not isolated by these faults, because an earlier step failed first: "has a row in `disqualifications`" and the database part of the key check.
+- The REQ-NFR-006 scenario failed, as it should, when `@realdata` was no longer excluded from the cucumber command or the staging command, when the real-data scenario was also tagged `@smoke`, and when the smoke command had no `--tags`.
+- `@smoke` is unchanged and still safe in production: the real-data scenario does not carry the tag.
+
+**Findings**
+- NON-BLOCKING: `specs/003-find-disqualified-directors-linked-contract/phases/P05-acceptance-tests.md:19` (REQ-DISQ-015, REQ-DISQ-020, REQ-DISQ-037): real response shapes are still unchecked. Once the key is set, run `python3 scripts/factory_run.py specs/003-find-disqualified-directors-linked-contract --realdata` before relying on a report.
+- NON-BLOCKING: `specs/steps/disqualified_realdata_steps.py:35`, `:228` (REQ-DISQ-029, REQ-DISQ-043): the real-data check can fail on correct code. Matches are told apart by six columns that leave out the disqualification dates, so two disqualifications of one person with the same case identifier (or none) count as one. This was reproduced with two periods under one case identifier. The columns come from design 4.11. Suggested: add `disqualified_from` and `disqualified_until` in the design and the step.
+
+VERDICT: PASS

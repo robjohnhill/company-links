@@ -194,7 +194,17 @@
       "run": "test-engineer:P4P5 T21",
       "usd": 0.5344,
       "at": "2026-12-24T18:31:30Z"
+    },
+    {
+      "run": "code-reviewer:P6",
+      "usd": 1.8403,
+      "at": "2026-12-24T18:39:19Z"
+    },
+    {
+      "run": "test-reviewer:P7",
+      "usd": 1.6769,
+      "at": "2026-12-24T18:40:34Z"
     }
   ],
-  "total_usd": 24.8613
+  "total_usd": 28.3785
 }

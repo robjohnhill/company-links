@@ -42,3 +42,53 @@ No other defects found:
 - **Script-first (REQ-SCR-012):** the three new scripts exist, are tested and have rows in `docs/scripts.md`.
 
 VERDICT: PASS
+
+## Attempt 2
+
+Scope: the change after P7 (T20 and T21, `729c4b7..HEAD`), plus a second full read of the feature's source, scripts and
+unit tests except `test_stats.py` and the script tests. No file under `src/` or `tests/` has changed since attempt 1.
+Features 001 and 002, and the synced factory files, were not reviewed line by line. `specs/steps/` belongs to the test
+review (P7).
+
+Checks run:
+- Unit tests: 388/388 pass.
+- Acceptance suite (`cucumber` command): 249 scenarios pass, 0 fail, 5 skipped by tag.
+- Lint, `spec_lint.py` and `factory_conformance.py`: clean.
+- Not run: the `@realdata` scenario (P5 records it as pending, `COMPANIES_HOUSE_API_KEY` is not set), and the two
+  `@manual` scenarios. Attempt 1 measured REQ-NFR-004 on the same source.
+
+New findings:
+
+- NON-BLOCKING: `docs/scripts.md:11` (REQ-NFR-006): the `scripts/factory_cmd.py` row lists only
+  `unit|lint|typecheck|cucumber`. The `realdata` command and the `FACTORY_FEATURE` variable it needs (design section 8)
+  are missing, so the catalog does not show how to run the check. `CLAUDE.md:48` has the same list. Neither edit was in
+  T20's scope.
+- NON-BLOCKING: `CLAUDE.md:18` (REQ-NFR-006): T20 is a dev task with no unit test. It changes one documentation rule and
+  no behaviour, so there is nothing to unit test, and this is not counted as a REQ-CRV-003 failure. The rule itself is
+  guarded by the passing `@REQ-NFR-006` scenario.
+
+Still open from attempt 1, all non-blocking:
+
+- NON-BLOCKING: `src/links/loaders/companies_house_api.py:141` (REQ-DISQ-008): `Retry-After` has no upper bound.
+- NON-BLOCKING: `src/links/disqualified/report.py:190` (REQ-DISQ-038): `(currency not known)` differs from the
+  `not known` of design 4.7.
+- NON-BLOCKING: `src/links/stats.py:16` (REQ-DISQ-046): status texts are copied from `match.py` instead of imported.
+- NON-BLOCKING: `src/links/disqualified/fetch.py:29` (REQ-DISQ-026): module-level memory of details duplicates `records`
+  in `load_disqualifications.py`.
+- NON-BLOCKING: `src/links/disqualified/load_officers.py:72` and `src/links/disqualified/load_disqualifications.py:78`
+  (REQ-DISQ-012, REQ-DISQ-028): the transaction, run record and batched insert are written twice.
+
+No other defects found:
+- **REQ-NFR-006:** the `cucumber` command and the staging `tests` command exclude `@realdata`; the production `smoke`
+  command selects `@smoke`, which the `@realdata` scenario does not carry. The PR workflow runs only `unit`, `lint`,
+  `typecheck` and `cucumber`.
+- **T20:** the `CLAUDE.md` text matches design section 5; the data protection rules and the managed section are unchanged.
+- **Files and traceability:** the T20 and T21 commits change only their listed files and cite REQ-NFR-006.
+- **Design drift:** none beyond the currency text above. Design 4.11 needs no source, CLI or schema change, and none was
+  made.
+- **Unit tests:** every dev task that changes code has unit tests. The match and report tests, only partly read in
+  attempt 1, check statuses, end-day boundaries, permission cover, escaping and exact output.
+- **Script-first (REQ-SCR-012):** the real-data check runs through existing scripts; the feature's three new scripts exist
+  and have rows in `docs/scripts.md`.
+
+VERDICT: PASS
