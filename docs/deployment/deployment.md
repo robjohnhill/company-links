@@ -3,7 +3,7 @@ id: deployment
 title: company-links deployment spec
 status: approved
 owner: rob
-approved_by: rob
+approved_by: robjohnhill
 supersedes:
 ---
 
@@ -15,6 +15,16 @@ runner that pulls the image by digest and runs it: staging runs the acceptance
 suite against the image with synthetic fixtures; production runs the `@smoke`
 scenarios. Real-data pipeline runs and reports happen on the owner's machine,
 never in CI (data protection, see `CLAUDE.md`).
+
+## Runtime configuration
+
+| Variable | Needed by | Where it is set |
+|---|---|---|
+| `COMPANIES_HOUSE_API_KEY` | `links load officers`, `links load disqualifications` (real runs) | The owner's machine only, as an environment variable. It is **not** a CI or release secret: staging and production smoke tests use a local fixture API and an invented key. |
+
+`deploy/env.sh cmd` forwards the variable into the container. Real runs cache
+personal data under `data/raw/companies-house/` and write it to `reports/`; both
+stay on the owner's machine.
 
 ```toml
 [release]
@@ -54,7 +64,7 @@ name = "staging"
 url = ""
 deploy = "bash deploy/env.sh deploy"
 health = "bash deploy/env.sh health"
-tests = '''bash deploy/env.sh ensure && pip install -q -r requirements-dev.txt && LINKS_CMD="$(bash deploy/env.sh cmd)" behave specs --tags='not @manual' -f json -o "$FACTORY_PHASE_DIR/cucumber.json" -f progress'''
+tests = '''bash deploy/env.sh ensure && pip install -q -r requirements-dev.txt && LINKS_CMD="$(bash deploy/env.sh cmd)" behave specs --tags='not @manual and not @realdata' -f json -o "$FACTORY_PHASE_DIR/cucumber.json" -f progress'''
 rollback = "bash deploy/env.sh rollback"
 secrets = ["GITHUB_TOKEN"]
 

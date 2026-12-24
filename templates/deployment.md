@@ -64,7 +64,7 @@ name = "staging"
 url = "https://staging.example.com"
 deploy = "echo 'replace with your staging deploy command using $FACTORY_DIGEST'"
 health = "curl -fsS \"$FACTORY_ENV_URL/healthz\""
-tests = '''npx cucumber-js --tags 'not @manual' --format "json:$FACTORY_PHASE_DIR/cucumber.json"'''
+tests = '''npx cucumber-js --tags 'not @manual and not @realdata' --format "json:$FACTORY_PHASE_DIR/cucumber.json"'''
 rollback = "echo 'replace with your staging rollback command'"
 secrets = []
 
@@ -74,7 +74,7 @@ production = true
 url = "https://example.com"
 deploy = "echo 'replace with your production deploy command using $FACTORY_DIGEST'"
 health = "curl -fsS \"$FACTORY_ENV_URL/healthz\""
-smoke = '''npx cucumber-js --tags '@smoke and not @manual' --format "json:$FACTORY_PHASE_DIR/cucumber.json"'''
+smoke = '''npx cucumber-js --tags '@smoke and not @manual and not @realdata' --format "json:$FACTORY_PHASE_DIR/cucumber.json"'''
 rollback = "echo 'replace with your production rollback command'"
 secrets = []
 ```

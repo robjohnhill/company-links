@@ -1,0 +1,230 @@
+{
+  "runs": [
+    {
+      "run": "analyst:P1",
+      "usd": 0.0,
+      "at": "2026-12-23T19:30:57Z"
+    },
+    {
+      "run": "analyst:P1",
+      "usd": 0.2859,
+      "at": "2026-12-23T20:54:02Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.3008,
+      "at": "2026-12-23T20:54:41Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.2529,
+      "at": "2026-12-23T21:13:43Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.275,
+      "at": "2026-12-23T21:14:20Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.1892,
+      "at": "2026-12-23T21:15:27Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.2399,
+      "at": "2026-12-23T21:15:55Z"
+    },
+    {
+      "run": "architect:P2",
+      "usd": 0.4861,
+      "at": "2026-12-23T21:18:24Z"
+    },
+    {
+      "run": "spec-critic:GATE2",
+      "usd": 0.4427,
+      "at": "2026-12-23T21:19:14Z"
+    },
+    {
+      "run": "planner:P3",
+      "usd": 0.2553,
+      "at": "2026-12-23T21:20:21Z"
+    },
+    {
+      "run": "developer:P4P5 T1",
+      "usd": 0.2995,
+      "at": "2026-12-23T21:21:24Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T10",
+      "usd": 0.3934,
+      "at": "2026-12-23T21:21:58Z"
+    },
+    {
+      "run": "developer:P4P5 T2",
+      "usd": 0.4298,
+      "at": "2026-12-23T21:22:02Z"
+    },
+    {
+      "run": "developer:P4P5 T8",
+      "usd": 0.1726,
+      "at": "2026-12-23T21:22:34Z"
+    },
+    {
+      "run": "developer:P4P5 T4",
+      "usd": 0.1829,
+      "at": "2026-12-23T21:22:47Z"
+    },
+    {
+      "run": "developer:P4P5 T3",
+      "usd": 0.234,
+      "at": "2026-12-23T21:22:49Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T12",
+      "usd": 0.2673,
+      "at": "2026-12-23T21:22:52Z"
+    },
+    {
+      "run": "developer:P4P5 T5",
+      "usd": 0.2711,
+      "at": "2026-12-23T21:23:06Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T11",
+      "usd": 0.2923,
+      "at": "2026-12-23T21:23:08Z"
+    },
+    {
+      "run": "developer:P4P5 T6",
+      "usd": 0.2889,
+      "at": "2026-12-23T21:23:08Z"
+    },
+    {
+      "run": "developer:P4P5 T7",
+      "usd": 0.2592,
+      "at": "2026-12-23T21:23:09Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T13",
+      "usd": 0.3637,
+      "at": "2026-12-23T21:23:16Z"
+    },
+    {
+      "run": "developer:P4P5 T9",
+      "usd": 0.8311,
+      "at": "2026-12-23T21:24:58Z"
+    },
+    {
+      "run": "architect:GATE2",
+      "usd": 0.2498,
+      "at": "2026-12-23T21:27:11Z"
+    },
+    {
+      "run": "architect:GATE2",
+      "usd": 0.1496,
+      "at": "2026-12-23T21:27:33Z"
+    },
+    {
+      "run": "spec-critic:GATE2",
+      "usd": 0.5316,
+      "at": "2026-12-23T21:28:13Z"
+    },
+    {
+      "run": "developer:P4P5 T9",
+      "usd": 1.0534,
+      "at": "2026-12-23T21:33:02Z"
+    },
+    {
+      "run": "test-reviewer:P7",
+      "usd": 1.2242,
+      "at": "2026-12-23T21:42:29Z"
+    },
+    {
+      "run": "code-reviewer:P6",
+      "usd": 1.2798,
+      "at": "2026-12-23T21:45:32Z"
+    },
+    {
+      "run": "developer:P6",
+      "usd": 0.1517,
+      "at": "2026-12-23T21:46:36Z"
+    },
+    {
+      "run": "code-reviewer:P6",
+      "usd": 1.2241,
+      "at": "2026-12-23T21:53:34Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.2067,
+      "at": "2026-12-23T21:57:15Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.0849,
+      "at": "2026-12-23T21:57:32Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.4308,
+      "at": "2026-12-23T21:58:07Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.1054,
+      "at": "2026-12-23T21:58:48Z"
+    },
+    {
+      "run": "spec-critic:GATE1",
+      "usd": 0.3192,
+      "at": "2026-12-23T21:59:14Z"
+    },
+    {
+      "run": "spec-critic:GATE2",
+      "usd": 0.5237,
+      "at": "2026-12-23T21:59:45Z"
+    },
+    {
+      "run": "architect:GATE2",
+      "usd": 0.6538,
+      "at": "2026-12-23T22:03:50Z"
+    },
+    {
+      "run": "spec-critic:GATE2",
+      "usd": 0.5944,
+      "at": "2026-12-23T22:04:28Z"
+    },
+    {
+      "run": "developer:P4P5 T14",
+      "usd": 0.2453,
+      "at": "2026-12-23T22:05:02Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T15",
+      "usd": 0.3806,
+      "at": "2026-12-23T22:06:28Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T15",
+      "usd": 0.3983,
+      "at": "2026-12-23T22:09:46Z"
+    },
+    {
+      "run": "developer:P4P5 T14",
+      "usd": 0.8194,
+      "at": "2026-12-23T22:12:02Z"
+    },
+    {
+      "run": "test-reviewer:P7",
+      "usd": 1.4286,
+      "at": "2026-12-23T22:21:50Z"
+    },
+    {
+      "run": "code-reviewer:P6",
+      "usd": 1.3552,
+      "at": "2026-12-23T22:23:03Z"
+    }
+  ],
+  "total_usd": 20.4241
+}

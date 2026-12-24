@@ -22,6 +22,11 @@ Read `.claude/factory.json`. If `commands.unit`, `lint`, `typecheck` or `cucumbe
 are empty or still the factory's own defaults, look at the repo (package.json,
 pyproject, Makefile, go.mod, pom.xml …), propose values, and ask the user to
 confirm. Also confirm `acceptance.steps_dir` and `base_branch`. Write them.
+The `cucumber` command must exclude `@realdata` (and `@manual`) scenarios, and
+`commands.realdata` runs the `@realdata` scenarios of the feature folder in
+`$FACTORY_FEATURE`, exiting 77 when a prerequisite is missing (REQ-RDC-002;
+e.g. `behave "$FACTORY_FEATURE" --tags=@realdata`). Leave it empty if the
+project reads no external data.
 Cucumber must read the features from `specs/*/acceptance.feature` (e.g. in
 `cucumber.js`: `paths: ['specs/*/acceptance.feature']`). Add that config if it
 is missing and the user agrees.

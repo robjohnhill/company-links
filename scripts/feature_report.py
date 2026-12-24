@@ -68,6 +68,14 @@ def results(d: Path) -> dict[int, str]:
             for n, p in fl.phase_summaries(d).items()}
 
 
+def realdata(summaries: dict[int, Path]) -> str:
+    """The P5 `realdata` metric (REQ-RDC-003), or `pending` before P5."""
+    if 5 not in summaries:
+        return "pending"
+    m = re.search(r"^- realdata: (.+)$", summaries[5].read_text(), re.M)
+    return m.group(1).strip() if m else "none"
+
+
 def render(d: Path) -> str:
     rq = d / "requirements.md"
     fm = fl.parse_front_matter(rq.read_text())[0] or {} if rq.exists() else {}
@@ -111,6 +119,7 @@ def render(d: Path) -> str:
         f"- **Scope:** {sum(r.functional for r in reqs)} functional requirements, {len(scen)} scenarios"
         + (f", {len(revised)} earlier requirements in scope (edited in place)" if revised else "")
         + f", tasks {sum(t.done for t in tasks)}/{len(tasks)} done",
+        f"- **Real-data check:** {realdata(summaries)}",
         f"- **Model cost:** {sum(costs.values()):.2f} USD (API-equivalent estimate)", "",
         "## Stages", "",
         "| Stage | Name | Result | Owner | Finished | Duration | Cost (USD) | Log |",
