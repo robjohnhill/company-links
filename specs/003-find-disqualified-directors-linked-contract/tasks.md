@@ -1,7 +1,7 @@
 ---
 id: 003-find-disqualified-directors-linked-contract
 title: Find disqualified directors linked to contract-winning companies: Tasks
-status: implemented
+status: approved
 owner:
 approved_by: factory
 supersedes:
@@ -154,3 +154,27 @@ Reuse the steps already in `specs/steps/` (for example `the output is the line`,
 - Wave 2: T4, T5, T6, T7, T8, T9, T16, T17, T18, T19
 - Wave 3: T10, T11, T12
 - Wave 4: T13, T14
+
+## Change after P7: real-data check (rule R23)
+
+Design 4.11 and 5. It needs no source, CLI, schema, script or
+`specs/environment.py` change. The staging `tests` command in
+`docs/deployment/deployment.md` already selects `not @manual and not @realdata`,
+and the `cucumber` and `realdata` commands in `.claude/factory.json` already
+exist, so neither needs a task.
+
+- [ ] **T20: Allow real-data scenarios in the app contract** `REQ-NFR-006`
+  - Track: dev
+  - Files: CLAUDE.md
+  - Depends on: none
+  - Done when: the "App contract" rule that unit and acceptance tests never call the real services names the one exception (design section 5): `@realdata` scenarios, run only by the `realdata` command and excluded from every CI and environment run; the data protection rules and the managed "Software factory" section are unchanged; existing unit tests pass
+
+- [ ] **T21: Real-data scenario and command tag steps** `REQ-DISQ-004` `REQ-DISQ-014` `REQ-DISQ-015` `REQ-DISQ-017` `REQ-DISQ-019` `REQ-DISQ-020` `REQ-DISQ-027` `REQ-DISQ-029` `REQ-DISQ-035` `REQ-DISQ-037` `REQ-DISQ-043` `REQ-NFR-006`
+  - Track: test
+  - Files: specs/steps/disqualified_realdata_steps.py
+  - Depends on: none
+  - Done when: the steps of "A small real sample loads, matches and reports" and "No CI or environment command runs real-data scenarios" follow design 4.11 (sample, setup order, timeouts, no values in failure messages, nothing printed); the `@REQ-NFR-006` scenario passes; the suite with `not @manual and not @realdata` passes with no undefined or ambiguous step; the `@realdata` scenario passes under `FACTORY_FEATURE=specs/003-find-disqualified-directors-linked-contract python3 scripts/factory_cmd.py realdata` where `COMPANIES_HOUSE_API_KEY` is set, and is otherwise reported as not run
+  - Note: the shared `I run "..."` step passes no `env`, so make sure the report reads the same default database and raw directory as the loads, even if `LINKS_DB` or `LINKS_DATA` is set outside. "every command exited 0" covers that step's result too
+  - Flags: complex
+
+Waves for this change: T20, T21 together (1 dev task, 1 test task).

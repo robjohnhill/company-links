@@ -4,17 +4,17 @@ name: Task plan
 scope: feature 003-find-disqualified-directors-linked-contract
 owner: planner
 result: PASS
-started: 2026-12-23T23:46:30Z
-finished: 2026-12-23T23:48:02Z
-input: 06e8070
+started: 2026-12-24T18:25:30Z
+finished: 2026-12-24T18:26:01Z
+input: 7cea3fe
 gate: auto
 link: 
 ---
 ## Summary
-P3 Task plan for feature 003-find-disqualified-directors-linked-contract passed. Key figures: tasks 19. Input: `06e8070`.
+P3 Task plan for feature 003-find-disqualified-directors-linked-contract passed. Key figures: tasks 21. Input: `7cea3fe`.
 
 ## Metrics
-- tasks: 19
+- tasks: 21
 
 ## Issues and follow-ups
 - none
