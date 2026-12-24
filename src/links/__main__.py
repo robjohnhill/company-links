@@ -6,14 +6,18 @@ another's module.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from links import __version__
 from links.config import db_path, raw_dir
 from links.errors import LinksError
 
 DEFAULT_BASE_URL = "https://download.companieshouse.gov.uk"
+CONTRACTS_BASE_URL = "https://www.contractsfinder.service.gov.uk"
 
 
 def _db_init(args: argparse.Namespace) -> None:
@@ -40,6 +44,52 @@ def _load_companies(args: argparse.Namespace) -> None:
     rows, rejected, repaired = load_companies(db_path(args.db), Path(args.file))
     suffix = f", {repaired} repaired" if repaired else ""
     print(f"loaded {rows} rows, rejected {rejected} rows{suffix}")
+
+
+def _date(option: str, value: str) -> date:
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            pass
+    raise LinksError(f"{option} is not a YYYY-MM-DD date")
+
+
+def _base_url(value: str) -> str:
+    """An http or https URL with a host, without any trailing slash."""
+    try:
+        parts = urlsplit(value)
+        parts.port  # raises ValueError for a port that is not a valid number
+        ok = parts.scheme in ("http", "https") and bool(parts.hostname)
+    except ValueError:
+        ok = False
+    if not ok:
+        raise LinksError("--base-url is not an http or https URL")
+    return value.rstrip("/")
+
+
+def _load_contracts(args: argparse.Namespace) -> None:
+    # Check all input before the database is opened or a request is sent.
+    if args.date_from is None or args.date_to is None:
+        raise LinksError("--from and --to are required")
+    date_from = _date("--from", args.date_from)
+    date_to = _date("--to", args.date_to)
+    if date_from > date_to:
+        raise LinksError("--from is later than --to")
+    base_url = _base_url(args.base_url)
+
+    from links.contracts.load import load_contracts
+
+    awards, suppliers, rejected = load_contracts(
+        db_path(args.db), base_url, date_from, date_to)
+    print(f"loaded {awards} awards, {suppliers} suppliers, rejected {rejected} awards")
+
+
+def _link_suppliers(args: argparse.Namespace) -> None:
+    from links.contracts.link import link_suppliers
+
+    linked, unmatched = link_suppliers(db_path(args.db))
+    print(f"linked {linked} suppliers, unmatched {unmatched}")
 
 
 def _stats(args: argparse.Namespace) -> None:
@@ -77,11 +127,27 @@ def build_parser() -> argparse.ArgumentParser:
                           help="download site (default: %(default)s)")
     download.set_defaults(handler=_download_companies, name="download companies")
 
-    load = group("load", "Load a data feed.").add_parser(
+    loads = group("load", "Load a data feed.")
+    load = loads.add_parser(
         "companies", parents=[db_option], help="load a company data snapshot")
     load.add_argument("--file", metavar="PATH", required=True,
                       help="snapshot CSV or zip")
     load.set_defaults(handler=_load_companies, name="load companies")
+
+    contracts = loads.add_parser(
+        "contracts", parents=[db_option], help="load contract awards")
+    # Not required=True: the handler reports a missing date as an `error:` line.
+    contracts.add_argument("--from", dest="date_from", metavar="YYYY-MM-DD",
+                           help="first publication date (required)")
+    contracts.add_argument("--to", dest="date_to", metavar="YYYY-MM-DD",
+                           help="last publication date (required)")
+    contracts.add_argument("--base-url", metavar="URL", default=CONTRACTS_BASE_URL,
+                           help="search service (default: %(default)s)")
+    contracts.set_defaults(handler=_load_contracts, name="load contracts")
+
+    link = group("link", "Link loaded feeds.").add_parser(
+        "suppliers", parents=[db_option], help="link awarded suppliers to companies")
+    link.set_defaults(handler=_link_suppliers, name="link suppliers")
 
     stats = commands.add_parser("stats", parents=[db_option],
                                 help="show counts for the loaded snapshot")
