@@ -5,7 +5,8 @@
 # approved_by: 
 # supersedes:
 
-# All data is synthetic. The "fixture API" is a local HTTP server that serves
+# All data is synthetic, except in the @realdata scenario described at the end of
+# this header. The "fixture API" is a local HTTP server that serves
 # officer lists, disqualified officer searches and disqualification details
 # shaped like the Companies House public data API, and records every request.
 # Both loads are always run with --base-url set to it and with
@@ -16,6 +17,17 @@
 # contracts; current director "SAMPLE, Alex Quinn" born 3/1970 at TS000001,
 # appointed 2020-01-01; and a disqualified officer "Alex Quinn SAMPLE" born
 # 1970-03-15, disqualified from 2025-01-01 until 2030-01-01.
+#
+# The @realdata scenario calls the real Contracts Finder service and the real
+# Companies House API, so neither load is given --base-url and the key is the
+# real one. "The real sample" means: the awards of one fixed past period of 7
+# days, and a stand-in company snapshot, with invented company names, holding the
+# first 20 distinct values of contract_suppliers.coh_number (in ascending order)
+# that are 8 digits, or 2 letters and 6 digits. The snapshot bounds the linked
+# companies, which keeps the run to about 15 minutes within the rate limit.
+# Everything stays in the scenario's temporary folder. Its steps and failure
+# messages give counts only, never a name, date of birth, company number,
+# officer ID or the key, and never echo command output or file content.
 
 Feature: Find disqualified directors linked to contract-winning companies
 
@@ -455,6 +467,32 @@ Feature: Find disqualified directors linked to contract-winning companies
     Given the fixture case whose responses include addresses, nationality, occupation and country of residence
     When both loads are run and the report is written
     Then no database value, cache file or report contains any of them
+
+  @realdata @needs:COMPANIES_HOUSE_API_KEY @REQ-DISQ-004 @REQ-DISQ-014 @REQ-DISQ-015 @REQ-DISQ-017 @REQ-DISQ-019 @REQ-DISQ-020 @REQ-DISQ-027 @REQ-DISQ-029 @REQ-DISQ-035 @REQ-DISQ-037 @REQ-DISQ-043
+  Scenario: A small real sample loads, matches and reports
+    Given the real sample's awards are loaded and linked to its stand-in company snapshot
+    And there are between 1 and 20 linked companies
+    When I load officers from the real API
+    And I load disqualifications from the real API
+    And I run "links report disqualified --out reports/"
+    Then every command exited 0
+    And the officer load's companies found and not found add up to the linked companies
+    And not found is at most 20% of the linked companies
+    And the officer load's officers are at least its companies found
+    And "officers" has as many rows as the officer load reported
+    And every "officers" row has an officer_id and a name_key
+    And at least 70% of "officers" rows have a birth month and year
+    And the names searched equal the distinct name keys of officers with a birth month and year
+    And the report's possible matches equal the "disqualification_matches" rows
+    And every possible match in the report has a row in "disqualifications"
+    And no load output contains an officer name, company number or officer ID from the database
+    And no output, database value, cache file or report contains the key or its Basic encoding
+
+  @REQ-NFR-006
+  Scenario: No CI or environment command runs real-data scenarios
+    Given the cucumber command in ".claude/factory.json" and the staging tests and production smoke commands in "docs/deployment/deployment.md"
+    When the scenarios each command's tag expression selects are listed
+    Then none of them is tagged "@realdata"
 
   @manual @REQ-NFR-004
   Scenario: A large cached load runs in time and in bounded memory

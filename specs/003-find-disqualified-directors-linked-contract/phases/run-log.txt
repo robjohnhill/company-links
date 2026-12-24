@@ -84,3 +84,12 @@
 - 2026-12-24T15:38:16+00:00 P7: test-reviewer ok cost 2.40
 - 2026-12-24T15:38:16+00:00 P7 Test review: PASS
 - 2026-12-24T15:38:16+00:00 next: PR
+- 2026-12-24T18:19:48+00:00 next: GATE1
+- 2026-12-24T18:19:48+00:00 GATE1: start analyst, cap 20.00
+- 2026-12-24T18:20:41+00:00 GATE1: analyst ok cost 0.29
+- 2026-12-24T18:20:41+00:00 GATE1: start spec-critic (opus), cap 19.71
+- 2026-12-24T18:21:41+00:00 GATE1: spec-critic ok cost 0.94
+- 2026-12-24T18:21:41+00:00 GATE1: start analyst, cap 18.78
+- 2026-12-24T18:22:12+00:00 GATE1: analyst ok cost 0.22
+- 2026-12-24T18:22:12+00:00 GATE1: start spec-critic (opus), cap 18.55
+- 2026-12-24T18:22:41+00:00 GATE1: spec-critic ok cost 0.48

@@ -114,6 +114,7 @@ Table and column names are part of the external interface. In these requirements
 ## 4. Non-functional requirements
 - **REQ-NFR-004:** WHEN both loads are run with every response already cached for 100,000 officers, the system SHALL finish both in under 5 minutes in total on a laptop with 4 CPU cores, 16 GB of memory and an SSD, with peak resident memory below 4 GB.
 - **REQ-NFR-005:** The system SHALL keep in its cache only the response fields these requirements use, so that no address, nationality, occupation or country of residence from a response is stored anywhere.
+- **REQ-NFR-006:** The system SHALL run 0 `@realdata` scenarios in CI test commands and in environment test and smoke commands (including staging and production), each of which excludes the `@realdata` tag or selects only tags that no `@realdata` scenario carries.
 
 ## 5. Open questions
 None.
@@ -142,6 +143,13 @@ Made where the request and the answers were silent:
 - A company the API does not know (404) does not fail the load.
 - Contract values are listed per award and not totalled, since an award can have several suppliers.
 - The REQ-NFR-004 limits are proposed by the Analyst.
+
+### Real-data check (change after P7, 2026-12-24, rule R23)
+One `@realdata` scenario runs the feature against the real services and checks counts and invariants only. It is excluded from every CI and environment run (REQ-NFR-006), so as part of this change the staging `tests` command in `docs/deployment/deployment.md` changes from `--tags='not @manual'` to `--tags='not @manual and not @realdata'`. Choices for review:
+- The sample is bounded without a new CLI option: a stand-in company snapshot holds at most 20 company numbers taken from the suppliers of one past week of awards, so only those companies can be linked. The full Companies House snapshot is not downloaded, and name-based linking is not checked on real data.
+- "A small share" not found is taken as at most 20% of linked companies.
+- The floor of 70% of officers with a birth month and year is proposed by the Analyst; corporate officers have none.
+- A sample this small may hold no possible match, or no search result worth fetching. The match and disqualification details invariants then pass without testing anything, so the real shape of those details can remain unchecked.
 
 ## 6. Changes to earlier features
 - none: this feature adds tables, commands and `links stats` lines without changing earlier behaviour.
