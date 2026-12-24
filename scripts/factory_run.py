@@ -514,6 +514,11 @@ class Driver:
                         "--base", self.base], cwd=self.root, capture_output=True)
         self.commit(f"docs(spec): {self.d.name} P4 P5 summaries")
 
+    @staticmethod
+    def review_written(path: Path, n: int) -> bool:
+        text = path.read_text() if path.exists() else ""
+        return review_attempts(text) >= n and last_verdict(text) is not None
+
     def reviews(self, pending: list[str]) -> None:
         maxa = int(self.cfg.get("max_review_attempts", 3))
         model = "opus" if self.risky() or any("complex" in t.flags for t in self.tasks()) else None
@@ -525,8 +530,16 @@ class Driver:
             agent, f, _, _, _ = sides[p]
             path = self.d / f
             n = review_attempts(path.read_text() if path.exists() else "") + 1
-            self.agent(agent, f"Feature folder: `{self.rel}`, branch `factory/{self.d.name}`, base "
-                              f"`{self.base}`. Review attempt {n}.", phase=p, model=model)
+            prompt = (f"Feature folder: `{self.rel}`, branch `factory/{self.d.name}`, base "
+                      f"`{self.base}`. Review attempt {n}.")
+            self.agent(agent, prompt, phase=p, model=model)
+            if not self.review_written(path, n):   # REQ-ORCH-006: one retry, then stop with the reason
+                self.log(f"{p}: {agent} wrote no `## Attempt {n}` section with a VERDICT in {f}; retrying once")
+                self.agent(agent, prompt + f" You must append a `## Attempt {n}` section ending in a "
+                                           f"`VERDICT: PASS` or `VERDICT: FAIL` line to `{self.rel}/{f}`.",
+                           phase=p, model=model)
+                if not self.review_written(path, n):
+                    raise Stop(EXIT_STOP, p, f"{agent} wrote no review for attempt {n} in {f}")
             return p, n
 
         with ThreadPoolExecutor(max_workers=2) as ex:
