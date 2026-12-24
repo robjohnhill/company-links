@@ -144,7 +144,12 @@
       "run": "code-reviewer:P6",
       "usd": 1.4136,
       "at": "2026-12-24T00:14:32Z"
+    },
+    {
+      "run": "test-reviewer:P7",
+      "usd": 2.4046,
+      "at": "2026-12-24T15:38:16Z"
     }
   ],
-  "total_usd": 18.1044
+  "total_usd": 20.509
 }
