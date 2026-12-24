@@ -1,7 +1,7 @@
 {
   "_comment": "Written by scripts/factory_sync.py. Managed files must match these hashes (scripts/factory_conformance.py, REQ-UNI-003).",
   "factory": "https://github.com/robjohnhill/software-factory",
-  "version": "3644ddb8ee40a8703dffc1514c69811de9e68f6d",
+  "version": "6bc072f34605c4087ccbfb4191f97285ca4e3215",
   "files": {
     ".claude/agents/analyst.md": "14504f793411f2192cf47aaf8ac758640addb20ada18525075b9f8f86a8c0966",
     ".claude/agents/architect.md": "a8365f31576f3e59e9f75a09d13764ad543c52e17c2e8710e89f560ad22ed6d2",
@@ -43,7 +43,7 @@
     "templates/acceptance.feature": "1352b47278f54a9f00e0312d0cc222a7338c168bf15da70820775d7b479af1f3",
     "templates/adr.md": "846fa3737b5a027b158cf89cc0b9b654822c5a82a4fee793203c590246f7976e",
     "templates/claude-factory.md": "6eb1350e6391aeef3a8a1ce566a7eff97b53689d09d59a9c20548f6f5d239b8b",
-    "templates/deployment.md": "3830f38bdf1b01a7e9373e2dd92bf7b356594e72f0879bdc23dea3ca3ca082c5",
+    "templates/deployment.md": "a895a69d395d060eb1a4ffe5ebfa9927aafba45db5724cd2f8472a5037494f43",
     "templates/design.md": "cef415bd357f7ec5b788cc24a6ce206353daf0eeea773b4c5db537446701e96e",
     "templates/phase-summary.md": "70f5e89c7c456cbd106dc16ba1fe5b68e4f9181689a7e591ce3060a5679bd140",
     "templates/requirements.md": "a5f1e24ab2f4d5bdfb02c683668e6aeb402157bed9d77a5d92274f00917c086b",
