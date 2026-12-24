@@ -101,7 +101,7 @@ requirement of an earlier feature changes.
   - Depends on: T6, T10
   - Done when: `load_officers` follows design 4.5, with the database closed while fetching, batched inserts, one transaction and `purge` only after commit; unit tests cover replacement, the `load_runs` values, the match rebuild and rollback on a database write failure; lint clean
 
-- [ ] **T14: Load disqualifications** `REQ-DISQ-012` `REQ-DISQ-020` `REQ-DISQ-022` `REQ-DISQ-023` `REQ-DISQ-025` `REQ-DISQ-026` `REQ-DISQ-027` `REQ-DISQ-028` `REQ-DISQ-029` `REQ-DISQ-049` `REQ-NFR-004`
+- [x] **T14: Load disqualifications** `REQ-DISQ-012` `REQ-DISQ-020` `REQ-DISQ-022` `REQ-DISQ-023` `REQ-DISQ-025` `REQ-DISQ-026` `REQ-DISQ-027` `REQ-DISQ-028` `REQ-DISQ-029` `REQ-DISQ-049` `REQ-NFR-004`
   - Track: dev
   - Files: src/links/disqualified/load_disqualifications.py, tests/test_load_disqualifications.py
   - Depends on: T6, T10
