@@ -163,7 +163,7 @@ Design 4.11 and 5. It needs no source, CLI, schema, script or
 and the `cucumber` and `realdata` commands in `.claude/factory.json` already
 exist, so neither needs a task.
 
-- [ ] **T20: Allow real-data scenarios in the app contract** `REQ-NFR-006`
+- [x] **T20: Allow real-data scenarios in the app contract** `REQ-NFR-006`
   - Track: dev
   - Files: CLAUDE.md
   - Depends on: none
