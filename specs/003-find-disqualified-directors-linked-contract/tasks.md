@@ -95,7 +95,7 @@ requirement of an earlier feature changes.
   - Depends on: T5, T9
   - Done when: the script behaves as in design section 8, reusing `measure_load.run_load` and writing the cache with `ResponseCache`; unit tests use small sizes and a fake command and cover the failure, time and memory exits and counts-only output; the `docs/scripts.md` row is added; lint clean
 
-- [ ] **T13: Load officers** `REQ-DISQ-012` `REQ-DISQ-015` `REQ-DISQ-017` `REQ-DISQ-018` `REQ-DISQ-019` `REQ-DISQ-028` `REQ-DISQ-029` `REQ-DISQ-049` `REQ-DISQ-062` `REQ-NFR-004`
+- [x] **T13: Load officers** `REQ-DISQ-012` `REQ-DISQ-015` `REQ-DISQ-017` `REQ-DISQ-018` `REQ-DISQ-019` `REQ-DISQ-028` `REQ-DISQ-029` `REQ-DISQ-049` `REQ-DISQ-062` `REQ-NFR-004`
   - Track: dev
   - Files: src/links/disqualified/load_officers.py, tests/test_load_officers.py
   - Depends on: T6, T10

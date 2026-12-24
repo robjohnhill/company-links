@@ -65,3 +65,8 @@
 - 2026-12-23T23:57:21+00:00 P4P5 T10: developer ok cost 0.87
 - 2026-12-23T23:57:31+00:00 P4P5 T12: developer ok cost 0.46
 - 2026-12-23T23:58:54+00:00 P4P5 T11: developer ok cost 1.45
+- 2026-12-23T23:58:54+00:00 next: P4P5
+- 2026-12-23T23:58:54+00:00 P4P5 T13: start developer, cap 4.90
+- 2026-12-23T23:58:54+00:00 P4P5 T14: start developer, cap 4.90
+- 2026-12-24T00:01:25+00:00 P4P5 T14: developer ok cost 0.51
+- 2026-12-24T00:07:30+00:00 P4P5 T13: developer ok cost 0.53
