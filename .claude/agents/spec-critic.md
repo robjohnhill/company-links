@@ -30,6 +30,11 @@ going through without a human, not to polish wording.
   who may do what?
 - Do the scenarios exercise each requirement, including failure paths? Is at
   least one critical path tagged `@smoke`?
+- If the feature reads external data, is there a `@realdata` scenario on a small
+  real sample, asserting counts and invariants only, with a `@needs:<VAR>` tag
+  for each environment variable it needs? A missing one is BLOCKING
+  (testability, REQ-RDC-001); one that would print personal values is BLOCKING
+  (safety).
 - Are there conflicts with each other or with existing behaviour? If this feature
   changes behaviour an earlier feature specified, were **all** affected earlier
   requirements and scenarios edited in place to the new behaviour, with their

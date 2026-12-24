@@ -92,11 +92,17 @@ def delayed_pages(context, count):
 @then("no two requests overlapped")
 def no_overlap(context):
     requests = sorted(context.service.requests, key=lambda request: request.arrived)
-    assert len(requests) == len(context.service.pages), (
-        f"{len(requests)} requests for {len(context.service.pages)} pages")
+    # The contracts service has one request per page; the fixture API of the
+    # disqualification scenarios has no pages, but needs two requests to compare.
+    pages = getattr(context.service, "pages", None)
+    if pages is not None:
+        assert len(requests) == len(pages), f"{len(requests)} requests for {len(pages)} pages"
+    else:
+        assert len(requests) >= 2, f"only {len(requests)} requests to compare"
     for earlier, later in zip(requests, requests[1:]):
         assert later.arrived >= earlier.finished, (
-            f"page {later.page} was requested before page {earlier.page} was answered")
+            f"{later.path} {later.query} was requested before "
+            f"{earlier.path} {earlier.query} was answered")
 
 
 # Retries (REQ-CON-007)

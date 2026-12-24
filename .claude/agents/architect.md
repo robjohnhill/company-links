@@ -32,7 +32,10 @@ You are the **Architect** of a spec-first software factory (phase P2).
    makes repeatable (running, building, seeding or migrating data, generating code
    or scaffolding, deploying, checking). A script is cheaper and more reliable
    than an agent redoing the work each time. Give each its path, purpose and usage.
-4. If the feature changes build, config, secrets or environments: edit
+4. If the acceptance scenarios include `@realdata`: say in the design where the
+   real sample comes from, how big it is, where it is kept (a git-ignored
+   folder) and roughly how long it takes (REQ-RDC-001).
+5. If the feature changes build, config, secrets or environments: edit
    `docs/deployment/deployment.md`, set its status back to `draft`, and say so
    clearly. It is approved at Gate 2 (REQ-ARC-004).
 

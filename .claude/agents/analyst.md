@@ -29,6 +29,13 @@ You are the **Analyst** of a spec-first software factory (phase P1).
    every REQ-ID it covers (`@REQ-PWR-001`).
    - Tag `@smoke` on scenarios that are critical in production and safe to run there.
    - Tag `@manual` on anything that cannot be automated.
+   - If the feature reads data from an external source (a file download, an API,
+     a feed), add at least one `@realdata` scenario that runs it on a small real
+     sample and checks counts and invariants only, never personal values (for
+     example "every row loads or is reported as rejected", "at least 90% of
+     suppliers have a postcode"). Tag `@needs:<ENV_VAR>` for each environment
+     variable it needs, such as an API key (REQ-RDC-001). Synthetic fixtures
+     test only the shapes you imagined; this checks the ones the data has.
    - Write steps against externally visible behaviour (API, CLI, UI), so the Test
      Engineer can automate them in parallel with development.
 

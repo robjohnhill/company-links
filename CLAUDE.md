@@ -16,8 +16,10 @@ Contracts Finder awards) in a local DuckDB database and reports integrity leads.
   paths for `LINKS_DB`/`LINKS_DATA` in scenarios must be relative to the working directory.
 - Network access only through loader modules that take a base URL, so tests point
   them at local fixture servers or files. **Unit and acceptance tests never call
-  the real services.** Fixtures in `tests/fixtures/` are synthetic: invented names,
-  company numbers in a test range (e.g. `TS000001`), no real people.
+  the real services**, with one exception: acceptance scenarios tagged `@realdata`,
+  run only by the `realdata` command in `.claude/factory.json` and excluded from
+  every CI and environment run. Fixtures in `tests/fixtures/` are synthetic:
+  invented names, company numbers in a test range (e.g. `TS000001`), no real people.
 - The Companies House API key comes only from the `COMPANIES_HOUSE_API_KEY`
   environment variable. Never log, print or store it. Respect its rate limit
   (600 requests per 5 minutes): throttle and retry on HTTP 429.

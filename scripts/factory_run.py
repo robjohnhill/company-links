@@ -11,6 +11,7 @@ A script runs the pipeline; models are called only for phase agents:
       [--budget USD]                            spend limit for this run (default: from factory.json)
       [--fix-ci LOG]                            fix a failed PR check, then stop
       [--interactive]                           ask at human gates on the terminal
+      [--realdata]                              rerun only the real-data check (REQ-RDC-004)
 
 Exit codes: 0 done (PR files written) | 10 waiting at a gate | 20 stopped | 3 budget exhausted.
 Every agent run: claude -p "<prompt>" --agent <name> [--model M] --permission-mode acceptEdits
@@ -42,6 +43,7 @@ import risk_check  # noqa: E402
 EXIT_DONE, EXIT_WAIT, EXIT_STOP, EXIT_BUDGET = 0, 10, 20, 3
 SUITE_ROUNDS = 2
 CHECKS = ("unit", "lint", "typecheck", "cucumber")
+REALDATA_SKIP = 77  # exit code of commands.realdata when a prerequisite is missing (REQ-RDC-002)
 
 DEFAULT_ALLOWED = ",".join([
     "Read", "Write", "Edit", "MultiEdit", "Glob", "Grep", "TodoWrite",
@@ -163,6 +165,31 @@ def parse_counts(check: str, output: str) -> str:
         if m:
             return f"{m.group(2)}/{m.group(1)}"
     return "pass"
+
+
+def realdata_needs(feature_text: str) -> tuple[bool, list[str]]:
+    """(has @realdata scenarios, env vars they need from @needs:VAR tags) (REQ-RDC-001)."""
+    scen = [s for s in fl.parse_feature(feature_text) if "@realdata" in s.tags]
+    needs = sorted({t.split(":", 1)[1] for s in scen for t in s.tags if t.startswith("@needs:") and ":" in t})
+    return bool(scen), needs
+
+
+def failing_scenarios(output: str) -> list[str]:
+    """Scenario names from a behave or cucumber-js failure list (names come from the spec, not data)."""
+    m = re.search(r"Failing scenarios:\n((?:\s+\S.*\n?)+)", output)
+    if m:
+        return [ln.strip() for ln in m.group(1).splitlines() if ln.strip()][:10]
+    return [ln.strip() for ln in re.findall(r"^\s*\d+\) Scenario: (.+?)(?:\s+#.*)?$", output, re.M)][:10]
+
+
+def summary_metrics(path: Path) -> dict[str, str]:
+    m = re.search(r"^## Metrics\n((?:- .*\n?)*)", path.read_text(), re.M)
+    out = {}
+    for ln in (m.group(1).splitlines() if m else []):
+        k, _, v = ln[2:].partition(": ")
+        if v:
+            out[k] = v
+    return out
 
 
 class Budget:
@@ -504,12 +531,14 @@ class Driver:
                 raise Stop(EXIT_STOP, "SUITE", f"checks still failing after {SUITE_ROUNDS} fix rounds: "
                                                f"{', '.join(failed)}", "\n".join(o[-1500:] for o in failed.values()))
             self.fix_failures(failed, "SUITE")
+        real = self.realdata()  # REQ-RDC-003: before the reviews, so a failure costs no review
         tasks = self.tasks()
         dev = sum(1 for t in tasks if t.track != "test")
         self.summary(4, "Develop and unit tests", "developer",
                      metrics={"tasks": dev, "unit": parse_counts("unit", res["unit"][1]), "fix_rounds": rnd})
         self.summary(5, "Acceptance tests", "test-engineer",
-                     metrics={"tasks": len(tasks) - dev, "scenarios": parse_counts("cucumber", res["cucumber"][1])})
+                     metrics={"tasks": len(tasks) - dev, "scenarios": parse_counts("cucumber", res["cucumber"][1]),
+                              "realdata": real})
         subprocess.run([sys.executable, str(Path(__file__).parent / "traceability.py"), str(self.d),
                         "--base", self.base], cwd=self.root, capture_output=True)
         self.commit(f"docs(spec): {self.d.name} P4 P5 summaries")
@@ -604,13 +633,15 @@ class Driver:
         return EXIT_DONE
 
     # -------------------------------------------------- loop
-    def run(self, fix_ci: Path | None = None) -> int:
+    def run(self, fix_ci: Path | None = None, realdata: bool = False) -> int:
         stale = self.out / "autopilot-stop.json"
         if stale.exists():
             stale.unlink()
         try:
             if fix_ci:
                 return self.fix_ci(fix_ci)
+            if realdata:
+                return self.rerun_realdata()
             prev = None
             for _ in range(80):                                   # hard stop against loops
                 st = fs.cmd_status(self.root, self.d)
@@ -688,6 +719,7 @@ def main(argv=None) -> int:
     ap.add_argument("--budget", type=float)
     ap.add_argument("--fix-ci")
     ap.add_argument("--interactive", action="store_true")
+    ap.add_argument("--realdata", action="store_true")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve() if a.root else fl.repo_root()
     tgt = (root / a.target)
@@ -698,7 +730,7 @@ def main(argv=None) -> int:
     drv = Driver(root, d, autopilot=a.autopilot, runner=claude_runner, budget=Budget(a.budget),
                  labels=[x for x in a.labels.split(",") if x], interactive=a.interactive,
                  feedback=Path(a.feedback_file) if a.feedback_file else None)
-    code = drv.run(Path(a.fix_ci) if a.fix_ci else None)
+    code = drv.run(Path(a.fix_ci) if a.fix_ci else None, realdata=a.realdata)
     print(json.dumps({"exit": code, "dir": str(d.relative_to(root)), "agent_runs": drv.runs,
                       "spent_usd": round(drv.budget.spent, 4)}))
     return code

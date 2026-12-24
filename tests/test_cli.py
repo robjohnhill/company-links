@@ -71,7 +71,11 @@ class CliTests(unittest.TestCase):
         with duckdb.connect("data/links.duckdb", read_only=True) as con:
             tables = {row[0] for row in con.execute("SHOW TABLES").fetchall()}
         self.assertEqual(tables, {"companies", "load_runs", "contracts",
-                                  "contract_suppliers", "supplier_company_links"})
+                                  "contract_suppliers", "supplier_company_links",
+                                  # REQ-DISQ-001
+                                  "officers", "disqualified_officers",
+                                  "disqualifications", "permissions_to_act",
+                                  "disqualification_matches"})
 
     # REQ-CH-003
     def test_db_precedence_and_position(self):

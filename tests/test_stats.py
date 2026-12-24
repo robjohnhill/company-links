@@ -192,6 +192,86 @@ class StatsTests(unittest.TestCase):
         ])
         self.assertEqual(self.path.read_bytes(), before)
 
+    def fill_officers(self, officers=(), links=(), runs=(), matches=(), disqualified=0):
+        """Officers as (company, month, year); runs as (feed, finished, rejected)."""
+        con = connect(self.path)
+        try:
+            init_schema(con)
+            for company, month, year in officers:
+                con.execute("INSERT INTO officers (company_number, birth_month, "
+                            "birth_year) VALUES (?, ?, ?)", [company, month, year])
+            for company in links:
+                con.execute("INSERT INTO supplier_company_links (company_number) "
+                            "VALUES (?)", [company])
+            for feed, finished, rejected in runs:
+                con.execute("INSERT INTO load_runs (feed, finished_at, rejected_rows) "
+                            "VALUES (?, ?, ?)", [feed, finished, rejected])
+            for status in matches:
+                con.execute("INSERT INTO disqualification_matches (status) VALUES (?)",
+                            [status])
+            for i in range(disqualified):
+                con.execute("INSERT INTO disqualified_officers (officer_id) VALUES (?)",
+                            [f"DQ{i}"])
+        finally:
+            con.close()
+
+    # REQ-DISQ-045 REQ-DISQ-062
+    def test_officer_counts(self):
+        self.fill_officers(
+            officers=[("TS000001", 3, 1970), ("TS000001", None, 1970),
+                      ("TS000002", 3, None), ("TS000009", None, None)],
+            links=["TS000001", "TS000001", "TS000002", "TS000003", None],
+            runs=[("officers", datetime(2026, 12, 3), 2),
+                  ("officers", datetime(2026, 12, 2), 7)])
+        self.assertEqual(stats_lines(self.path), [
+            "no snapshot loaded",
+            "Officers: 4",
+            "Officers without a date of birth: 3",
+            "Companies with officers loaded: 2",
+            "Linked companies without officers loaded: 1",
+            "Unreadable dates: 2",
+        ])
+
+    # REQ-DISQ-046
+    def test_match_counts_follow_officer_counts(self):
+        overlap = "appointment overlaps disqualification period: verify"
+        self.fill_officers(
+            runs=[("officers", datetime(2026, 12, 2), 0),
+                  ("disqualifications", datetime(2026, 12, 3), 0)],
+            matches=[overlap, overlap, "permission to act granted", "no overlap",
+                     "start date unknown: verify"],
+            disqualified=3)
+        self.assertEqual(stats_lines(self.path)[-5:], [
+            "Unreadable dates: 0",
+            "Disqualified officers: 3",
+            "Possible matches: 5",
+            "Appointments overlapping a disqualification: 2",
+            "Permission to act granted: 1",
+        ])
+
+    # REQ-DISQ-046
+    def test_disqualifications_load_without_officers_load(self):
+        self.fill_officers(runs=[("disqualifications", datetime(2026, 12, 3), 0)])
+        self.assertEqual(stats_lines(self.path), [
+            "no snapshot loaded",
+            "Disqualified officers: 0",
+            "Possible matches: 0",
+            "Appointments overlapping a disqualification: 0",
+            "Permission to act granted: 0",
+        ])
+
+    # REQ-DISQ-047
+    def test_officers_newer_than_disqualifications(self):
+        self.fill_officers(runs=[
+            ("disqualifications", datetime(2026, 12, 1), 0),
+            ("officers", datetime(2026, 12, 2), 0),
+            ("disqualifications", datetime(2026, 12, 3), 0),
+            ("officers", datetime(2026, 12, 4), 0)])
+        self.assertEqual(
+            stats_lines(self.path)[-1],
+            "officers are newer than disqualifications: "
+            "run `links load disqualifications`")
+
 
 if __name__ == "__main__":
     unittest.main()

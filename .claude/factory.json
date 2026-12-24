@@ -5,7 +5,8 @@
     "unit": "PYTHONPATH=src python3 -m unittest discover -s tests -q",
     "lint": "for d in src tests specs/steps; do [ ! -d \"$d\" ] || python3 -m compileall -q \"$d\"; done",
     "typecheck": "",
-    "cucumber": "if ! ls specs/*/acceptance.feature >/dev/null 2>&1; then echo 'no acceptance features yet'; exit 0; fi; PYTHONPATH=src behave specs --tags='not @manual' -f progress"
+    "cucumber": "if ! ls specs/*/acceptance.feature >/dev/null 2>&1; then echo 'no acceptance features yet'; exit 0; fi; PYTHONPATH=src behave specs --tags='not @manual and not @realdata' -f progress",
+    "realdata": "PYTHONPATH=src behave \"$FACTORY_FEATURE\" --tags=@realdata -f progress"
   },
   "acceptance": {
     "features": "specs/*/acceptance.feature",

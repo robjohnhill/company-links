@@ -1,0 +1,123 @@
+- 2026-12-23T23:32:53+00:00 next: P1
+- 2026-12-23T23:32:53+00:00 P1: start analyst, cap 20.00
+- 2026-12-23T23:35:29+00:00 P1: analyst ok cost 0.54
+- 2026-12-23T23:35:29+00:00 next: GATE1
+- 2026-12-23T23:35:29+00:00 GATE1: start spec-critic (opus), cap 19.46
+- 2026-12-23T23:36:58+00:00 GATE1: spec-critic ok cost 0.70
+- 2026-12-23T23:36:58+00:00 GATE1: waiting for a human: Spec Critic verdict QUESTIONS; risk critic: Gate 1: privacy: the feature collects names and birth months of all current officers of linked companies, caches responses, and writes a report pairing named people with disqualification records on a possible match only. Wrong pairings are possible. A human should accept this processing, including the retention answer above.; risk critic: Gate 1: secrets: this is the first feature to use `COMPANIES_HOUSE_API_KEY`. REQ-DISQ-002 to REQ-DISQ-005 cover its handling well, but `--base-url` sends the key to whatever host is given, including over plain HTTP.
+- 2026-12-23T23:37:33+00:00 next: GATE1
+- 2026-12-23T23:37:33+00:00 GATE1: start analyst, cap 20.00
+- 2026-12-23T23:39:40+00:00 GATE1: analyst ok cost 0.44
+- 2026-12-23T23:39:40+00:00 GATE1: start spec-critic (opus), cap 19.56
+- 2026-12-23T23:40:40+00:00 GATE1: spec-critic ok cost 0.53
+- 2026-12-23T23:40:40+00:00 GATE1: waiting for a human: risk critic: Gate 1: privacy: the feature collects names and birth months of all current officers of linked companies, caches responses, and writes a report pairing named people with disqualification records on a possible match only. The owner accepted this in the clarification of 2026-12-23 (answer 8a), with the retention now in REQ-DISQ-049. It stays listed because the area is high-risk whatever the quality of the spec.; risk critic: Gate 1: secrets: this is the first feature to use `COMPANIES_HOUSE_API_KEY`. The owner accepted this in answer 8b, and REQ-DISQ-048 now refuses any base URL that is neither HTTPS nor plain HTTP to `localhost` or `127.0.0.1`. An HTTPS `--base-url` still sends the key to whatever host is given.
+- 2026-12-23T23:40:40+00:00 next: GATE1
+- 2026-12-23T23:40:40+00:00 GATE1: start spec-critic (opus), cap 20.00
+- 2026-12-23T23:41:18+00:00 GATE1: spec-critic ok cost 0.54
+- 2026-12-23T23:41:18+00:00 GATE1: waiting for a human: risk critic: Gate 1: privacy: the feature collects names and birth months of all current officers of linked companies, caches responses, and writes a report pairing named people with disqualification records on a possible match only. The owner accepted this in answer 8a of the 2026-12-23 clarification, with the retention in REQ-DISQ-049. It stays listed because the area is high-risk whatever the quality of the spec.; risk critic: Gate 1: secrets: this is the first feature to use `COMPANIES_HOUSE_API_KEY`. The owner accepted this in answer 8b, and REQ-DISQ-048 implements the condition set there. An HTTPS `--base-url` still sends the key to whatever host is given.
+- 2026-12-23T23:41:18+00:00 next: P2
+- 2026-12-23T23:41:18+00:00 P1 Requirements spec: PASS
+- 2026-12-23T23:41:18+00:00 P2: start architect, cap 20.00
+- 2026-12-23T23:44:50+00:00 P2: architect ok cost 0.78
+- 2026-12-23T23:44:50+00:00 next: GATE2
+- 2026-12-23T23:44:50+00:00 GATE2: start spec-critic (opus), cap 19.22
+- 2026-12-23T23:46:30+00:00 GATE2: spec-critic ok cost 0.90
+- 2026-12-23T23:46:30+00:00 GATE2: waiting for a human: risk deployment: docs/deployment/deployment.md matches docs/deployment/**; risk critic: Gate 1: privacy: the feature collects names and birth months of all current officers of linked companies, caches responses, and writes a report pairing named people with disqualification records on a possible match only. The owner accepted this in answer 8a of the 2026-12-23 clarification, with the retention in REQ-DISQ-049. It stays listed because the area is high-risk whatever the quality of the spec.; risk critic: Gate 1: secrets: this is the first feature to use `COMPANIES_HOUSE_API_KEY`. The owner accepted this in answer 8b, and REQ-DISQ-048 implements the condition set there. An HTTPS `--base-url` still sends the key to whatever host is given.; risk critic: Gate 2: privacy: the design stores names and birth months of current officers in the database and cache, and writes a report pairing named people with disqualification records on a possible match only. The mitigations are sound (allow-listed fields, hashed paths, expiry, counts-only output), and the owner accepted the processing at Gate 1. Two limits remain: cached entries expire only when a later load succeeds, and a failed deletion only prints a warning.; risk critic: Gate 2: secrets: real runs now need `COMPANIES_HOUSE_API_KEY` on the owner's machine, as `docs/deployment/deployment.md` now says. The design refuses unsafe base URLs before any request, follows no redirect and bypasses proxies for localhost. An HTTPS `--base-url` still sends the key to whatever host is given, which the owner accepted at Gate 1.
+- 2026-12-23T23:46:30+00:00 next: P3
+- 2026-12-23T23:46:30+00:00 P2 Design spec: PASS
+- 2026-12-23T23:46:30+00:00 P3: start planner, cap 20.00
+- 2026-12-23T23:48:02+00:00 P3: planner ok cost 0.51
+- 2026-12-23T23:48:02+00:00 P3 Task plan: PASS
+- 2026-12-23T23:48:02+00:00 next: P4P5
+- 2026-12-23T23:48:02+00:00 P4P5 T1: start developer, cap 4.87
+- 2026-12-23T23:48:02+00:00 P4P5 T2: start developer (opus), cap 4.87
+- 2026-12-23T23:48:02+00:00 P4P5 T3: start developer, cap 4.87
+- 2026-12-23T23:48:02+00:00 P4P5 T15: start test-engineer, cap 4.87
+- 2026-12-23T23:49:09+00:00 P4P5 T3: developer ok cost 0.25
+- 2026-12-23T23:49:48+00:00 P4P5 T1: developer ok cost 0.40
+- 2026-12-23T23:51:28+00:00 P4P5 T15: test-engineer ok cost 0.58
+- 2026-12-23T23:51:29+00:00 P4P5 T2: developer ok cost 1.04
+- 2026-12-23T23:51:29+00:00 next: P4P5
+- 2026-12-23T23:51:29+00:00 P4P5 T4: start developer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T7: start developer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T18: start test-engineer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T5: start developer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T8: start developer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T9: start developer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T17: start test-engineer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T16: start test-engineer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T19: start test-engineer, cap 1.72
+- 2026-12-23T23:51:29+00:00 P4P5 T6: start developer (opus), cap 1.72
+- 2026-12-23T23:52:22+00:00 P4P5 T17: test-engineer ok cost 0.33
+- 2026-12-23T23:53:01+00:00 P4P5 T19: test-engineer ok cost 0.44
+- 2026-12-23T23:53:04+00:00 P4P5 T7: developer ok cost 0.35
+- 2026-12-23T23:53:04+00:00 P4P5 T16: test-engineer ok cost 0.47
+- 2026-12-23T23:53:05+00:00 P4P5 T5: developer ok cost 0.30
+- 2026-12-23T23:53:24+00:00 P4P5 T9: developer ok cost 0.37
+- 2026-12-23T23:53:53+00:00 P4P5 T4: developer ok cost 0.42
+- 2026-12-23T23:53:57+00:00 P4P5 T18: test-engineer ok cost 0.56
+- 2026-12-23T23:53:59+00:00 P4P5 T8: developer ok cost 0.38
+- 2026-12-23T23:54:40+00:00 P4P5 T6: developer ok cost 1.05
+- 2026-12-23T23:54:41+00:00 next: P4P5
+- 2026-12-23T23:54:41+00:00 P4P5 T10: start developer (opus), cap 4.19
+- 2026-12-23T23:54:41+00:00 P4P5 T12: start developer, cap 4.19
+- 2026-12-23T23:54:41+00:00 P4P5 T11: start developer (opus), cap 4.19
+- 2026-12-23T23:57:21+00:00 P4P5 T10: developer ok cost 0.87
+- 2026-12-23T23:57:31+00:00 P4P5 T12: developer ok cost 0.46
+- 2026-12-23T23:58:54+00:00 P4P5 T11: developer ok cost 1.45
+- 2026-12-23T23:58:54+00:00 next: P4P5
+- 2026-12-23T23:58:54+00:00 P4P5 T13: start developer, cap 4.90
+- 2026-12-23T23:58:54+00:00 P4P5 T14: start developer, cap 4.90
+- 2026-12-24T00:01:25+00:00 P4P5 T14: developer ok cost 0.51
+- 2026-12-24T00:07:30+00:00 P4P5 T13: developer ok cost 0.53
+- 2026-12-24T00:07:30+00:00 next: SUITE
+- 2026-12-24T00:10:22+00:00 P4 Develop and unit tests: PASS
+- 2026-12-24T00:10:22+00:00 P5 Acceptance tests: PASS
+- 2026-12-24T00:10:22+00:00 next: P6P7
+- 2026-12-24T00:10:22+00:00 P6: start code-reviewer (opus), cap 8.75
+- 2026-12-24T00:10:22+00:00 P7: start test-reviewer (opus), cap 8.75
+- 2026-12-24T00:13:43+00:00 P7: test-reviewer ok cost 1.01
+- 2026-12-24T00:14:32+00:00 P6: code-reviewer ok cost 1.41
+- 2026-12-24T00:14:32+00:00 P6 Code review: PASS
+- 2026-12-24T15:20:48+00:00 next: P6P7
+- 2026-12-24T15:20:48+00:00 P7: start test-reviewer (opus), cap 20.00
+- 2026-12-24T15:38:16+00:00 P7: test-reviewer ok cost 2.40
+- 2026-12-24T15:38:16+00:00 P7 Test review: PASS
+- 2026-12-24T15:38:16+00:00 next: PR
+- 2026-12-24T18:19:48+00:00 next: GATE1
+- 2026-12-24T18:19:48+00:00 GATE1: start analyst, cap 20.00
+- 2026-12-24T18:20:41+00:00 GATE1: analyst ok cost 0.29
+- 2026-12-24T18:20:41+00:00 GATE1: start spec-critic (opus), cap 19.71
+- 2026-12-24T18:21:41+00:00 GATE1: spec-critic ok cost 0.94
+- 2026-12-24T18:21:41+00:00 GATE1: start analyst, cap 18.78
+- 2026-12-24T18:22:12+00:00 GATE1: analyst ok cost 0.22
+- 2026-12-24T18:22:12+00:00 GATE1: start spec-critic (opus), cap 18.55
+- 2026-12-24T18:22:41+00:00 GATE1: spec-critic ok cost 0.48
+- 2026-12-24T18:22:41+00:00 GATE1: waiting for a human: risk critic: Gate 1: privacy: the feature processes names and birth months of current officers and reports possible matches with disqualification records. The owner accepted this in answer 8a. The `@realdata` scenario also fetches such data for up to 20 real companies, into a temporary folder that `specs/environment.py` deletes afterwards, and its steps give counts only.; risk critic: Gate 1: secrets: the feature uses `COMPANIES_HOUSE_API_KEY`, which the owner accepted in answer 8b. The `@realdata` scenario uses the real key, so its key check must never show the key or the matching text when it fails.; risk critic: Gate 1: deployment: this change edits the staging `tests` command in `docs/deployment/deployment.md`. It only narrows the tag expression, to `not @manual and not @realdata`, but that command decides whether a release is promoted.; risk critic: Gate 2: privacy: the design stores names and birth months of current officers in the database and cache, and writes a report pairing named people with disqualification records on a possible match only. The mitigations are sound (allow-listed fields, hashed paths, expiry, counts-only output), and the owner accepted the processing at Gate 1. Two limits remain: cached entries expire only when a later load succeeds, and a failed deletion only prints a warning.; risk critic: Gate 2: secrets: real runs now need `COMPANIES_HOUSE_API_KEY` on the owner's machine, as `docs/deployment/deployment.md` now says. The design refuses unsafe base URLs before any request, follows no redirect and bypasses proxies for localhost. An HTTPS `--base-url` still sends the key to whatever host is given, which the owner accepted at Gate 1.
+- 2026-12-24T18:23:05+00:00 next: GATE2
+- 2026-12-24T18:23:05+00:00 GATE2: start architect, cap 20.00
+- 2026-12-24T18:24:18+00:00 GATE2: architect ok cost 0.52
+- 2026-12-24T18:24:18+00:00 GATE2: start spec-critic (opus), cap 19.48
+- 2026-12-24T18:25:01+00:00 GATE2: spec-critic ok cost 0.88
+- 2026-12-24T18:25:01+00:00 GATE2: waiting for a human: risk deployment: docs/deployment/deployment.md matches docs/deployment/**; risk critic: Gate 1: privacy: the feature processes names and birth months of current officers and reports possible matches with disqualification records. The owner accepted this in answer 8a. The `@realdata` scenario also fetches such data for up to 20 real companies, into a temporary folder that `specs/environment.py` deletes afterwards, and its steps give counts only.; risk critic: Gate 1: secrets: the feature uses `COMPANIES_HOUSE_API_KEY`, which the owner accepted in answer 8b. The `@realdata` scenario uses the real key, so its key check must never show the key or the matching text when it fails.; risk critic: Gate 1: deployment: this change edits the staging `tests` command in `docs/deployment/deployment.md`. It only narrows the tag expression, to `not @manual and not @realdata`, but that command decides whether a release is promoted.; risk critic: Gate 2: privacy: the feature processes names and birth months of current officers and reports possible matches with disqualification records, which the owner accepted in answer 8a. The real-data check now also fetches such data for up to 20 real companies. Section 4.11 keeps it in a temporary folder that `specs/environment.py` deletes, and allows only fixed messages and counts in failures. If the process is killed, the folder stays until deleted by hand.; risk critic: Gate 2: secrets: the real-data check uses the real `COMPANIES_HOUSE_API_KEY` on the machine that runs it. The key stays out of the CI and release secrets, and the design forbids showing values when the key check fails. An HTTPS `--base-url` still sends the key to whatever host is given, which the owner accepted in answer 8b.; risk critic: Gate 2: deployment: the staging `tests` command in `docs/deployment/deployment.md` changes to `not @manual and not @realdata`. This only narrows the selection, but the command decides whether a release is promoted, and the spec is back at `status: draft` for approval.
+- 2026-12-24T18:25:29+00:00 next: P3
+- 2026-12-24T18:25:30+00:00 P3: start planner, cap 20.00
+- 2026-12-24T18:26:01+00:00 P3: planner ok cost 0.33
+- 2026-12-24T18:26:01+00:00 P3 Task plan: PASS
+- 2026-12-24T18:26:01+00:00 next: P4P5
+- 2026-12-24T18:26:01+00:00 P4P5 T20: start developer, cap 9.83
+- 2026-12-24T18:26:01+00:00 P4P5 T21: start test-engineer, cap 9.83
+- 2026-12-24T18:27:12+00:00 P4P5 T20: developer ok cost 0.16
+- 2026-12-24T18:31:30+00:00 P4P5 T21: test-engineer ok cost 0.53
+- 2026-12-24T18:31:30+00:00 next: SUITE
+- 2026-12-24T18:34:24+00:00 REALDATA: pending, needs COMPANIES_HOUSE_API_KEY
+- 2026-12-24T18:34:24+00:00 P4 Develop and unit tests: PASS
+- 2026-12-24T18:34:24+00:00 P5 Acceptance tests: PASS
+- 2026-12-24T18:34:24+00:00 next: P6P7
+- 2026-12-24T18:34:24+00:00 P6: start code-reviewer (opus), cap 18.97
+- 2026-12-24T18:34:24+00:00 P7: start test-reviewer (opus), cap 18.97
+- 2026-12-24T18:39:19+00:00 P6: code-reviewer ok cost 1.84
+- 2026-12-24T18:40:34+00:00 P7: test-reviewer ok cost 1.68
+- 2026-12-24T18:40:34+00:00 P6 Code review: PASS
+- 2026-12-24T18:40:34+00:00 P7 Test review: PASS
+- 2026-12-24T18:40:34+00:00 next: PR
