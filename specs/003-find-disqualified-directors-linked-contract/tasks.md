@@ -169,7 +169,7 @@ exist, so neither needs a task.
   - Depends on: none
   - Done when: the "App contract" rule that unit and acceptance tests never call the real services names the one exception (design section 5): `@realdata` scenarios, run only by the `realdata` command and excluded from every CI and environment run; the data protection rules and the managed "Software factory" section are unchanged; existing unit tests pass
 
-- [ ] **T21: Real-data scenario and command tag steps** `REQ-DISQ-004` `REQ-DISQ-014` `REQ-DISQ-015` `REQ-DISQ-017` `REQ-DISQ-019` `REQ-DISQ-020` `REQ-DISQ-027` `REQ-DISQ-029` `REQ-DISQ-035` `REQ-DISQ-037` `REQ-DISQ-043` `REQ-NFR-006`
+- [x] **T21: Real-data scenario and command tag steps** `REQ-DISQ-004` `REQ-DISQ-014` `REQ-DISQ-015` `REQ-DISQ-017` `REQ-DISQ-019` `REQ-DISQ-020` `REQ-DISQ-027` `REQ-DISQ-029` `REQ-DISQ-035` `REQ-DISQ-037` `REQ-DISQ-043` `REQ-NFR-006`
   - Track: test
   - Files: specs/steps/disqualified_realdata_steps.py
   - Depends on: none
