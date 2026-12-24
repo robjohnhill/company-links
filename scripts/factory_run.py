@@ -543,53 +543,6 @@ class Driver:
                         "--base", self.base], cwd=self.root, capture_output=True)
         self.commit(f"docs(spec): {self.d.name} P4 P5 summaries")
 
-    def realdata(self) -> str:
-        """Run the feature's @realdata scenarios (REQ-RDC-002..005); returns the P5 metric."""
-        af = self.d / "acceptance.feature"
-        has, needs = realdata_needs(af.read_text() if af.exists() else "")
-        if not has:
-            return "none"
-        cmd = self.cfg.get("commands", {}).get("realdata", "")
-        if not cmd.strip():
-            self.log("REALDATA: @realdata scenarios but no 'realdata' command in .claude/factory.json")
-            return "not configured"
-        missing = [v for v in needs if not os.environ.get(v)]
-        if missing:
-            self.log(f"REALDATA: pending, needs {', '.join(missing)}")
-            return f"pending: needs {', '.join(missing)}"
-        self.log(f"REALDATA: running {cmd}")
-        r = subprocess.run(["bash", "-euo", "pipefail", "-c", cmd], cwd=self.root, capture_output=True,
-                           text=True, env={**os.environ, "FACTORY_FEATURE": self.rel})
-        out = r.stdout + r.stderr
-        (self.out / "realdata.log").write_text(out[-200000:])  # .factory/ is git-ignored (REQ-RDC-005)
-        if r.returncode == REALDATA_SKIP:
-            why = next((ln.strip() for ln in reversed(out.splitlines()) if ln.strip()), "prerequisite missing")
-            self.log(f"REALDATA: pending, {why}")
-            return f"pending: {why[:200]}"
-        if r.returncode != 0:
-            names = failing_scenarios(out)
-            raise Stop(EXIT_STOP, "REALDATA",
-                       "the real-data check failed" + (f" ({'; '.join(names)})" if names else "")
-                       + ". Read .factory/out/realdata.log, then reopen the feature with "
-                       f"`factory_state.py reopen {self.rel} --reason ...` (REQ-ORCH-010), "
-                       "writing the cause without real values")
-        res = parse_counts("cucumber", out)
-        self.log(f"REALDATA: {res}")
-        return res
-
-    def rerun_realdata(self) -> int:
-        """--realdata: rerun only the check on a feature past the suite and update P5 (REQ-RDC-004)."""
-        p5 = fl.phase_summaries(self.d).get(5)
-        if not p5:
-            raise Stop(EXIT_STOP, "REALDATA", "the feature has no P5 summary yet; run the driver first")
-        real = self.realdata()
-        metrics = {**summary_metrics(p5), "realdata": real}
-        fm, _ = fl.parse_front_matter(p5.read_text())
-        self.started[5] = str((fm or {}).get("started", "")) or phase_summary.now()
-        self.summary(5, "Acceptance tests", "test-engineer", metrics=metrics)
-        self.commit(f"docs(spec): {self.d.name} real-data check {real}")
-        return EXIT_DONE
-
     @staticmethod
     def review_written(path: Path, n: int) -> bool:
         text = path.read_text() if path.exists() else ""
