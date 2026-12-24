@@ -376,6 +376,60 @@ disqualifications.
 Existing tests that must change: `tests/test_db.py` and `tests/test_cli.py` (new
 tables).
 
+### 4.11 Real-data check (change after P7, factory rule R23)
+No source, CLI, schema or `specs/environment.py` change. The sample is bounded by
+the stand-in snapshot, because suppliers link only to rows of `companies`. The new
+steps go in `specs/steps/disqualified_realdata_steps.py`.
+
+**Sample**
+
+| | |
+|---|---|
+| Source | The real Contracts Finder and Companies House API (neither gets `--base-url`); key from `COMPANIES_HOUSE_API_KEY` |
+| Period | Fixed: `--from 2026-11-02 --to 2026-11-08` (7 days) |
+| Size | At most 20 linked companies; their officers, searches and details |
+| Kept in | The scenario's temporary folder (`context.workdir`: system temp, outside the repository), with `LINKS_DB` and `LINKS_DATA` at their defaults. `after_scenario` deletes it, so every run starts with an empty cache |
+| Duration | About 5 to 15 minutes. An estimate, not yet measured |
+
+**Setup** (the Given step, in this order):
+1. `links load contracts --from 2026-11-02 --to 2026-11-08`.
+2. Read the distinct `contract_suppliers.coh_number`, keep full matches of
+   `[0-9]{8}|[A-Z]{2}[0-9]{6}`, sort ascending, take the first 20.
+3. `support.write_snapshot(context, "2026-11-08", [support.company(n) for n in numbers])`,
+   then `links load companies --file <context.snapshot_file>`.
+4. `links link suppliers` (`load companies` does not re-link).
+
+Linked companies are then the distinct non-null
+`supplier_company_links.company_number`.
+
+**Running commands**
+- Use `context.run` with `env={"LINKS_DB": "", "LINKS_DATA": ""}` and an explicit
+  `timeout`: 900 s for `load contracts`, 1500 s for each API load. The default of
+  300 s is too short, since one rate-limit wait can take that long. `support.run`
+  passes no timeout.
+- Keep every result, for "every command exited 0" and the output checks.
+- Read `<c>`, `<n>` and `<o>`, and `<s>`, from the load lines of 4.1.
+
+**No values in failures.** Behave output goes to `.factory/out/realdata.log`, so:
+- Do not use `run_ok`, `load_database`, `assert_succeeded` or any other helper
+  that echoes stdout, stderr or values.
+- Assert on counts and booleans, with fixed messages. Print nothing.
+- Catch exceptions from subprocesses, parsing, files and DuckDB, and raise a
+  fixed message with the class name only, `from None`.
+
+**Checks** that need care: the report's possible matches are the distinct
+(`company_number`, `officer_id`, `officer_role`, `appointed_on`,
+`disqualified_officer_id`, `case_identifier`) rows of the CSV, and their number
+also equals `<m>` of the report line. The key check covers the key and its Basic
+encoding in all output, every value of every table, every file under `data/raw`
+and both report files.
+
+**REQ-NFR-006 step** (normal suite): read the `cucumber` command from
+`.claude/factory.json` and the staging `tests` and production `smoke` commands
+from the TOML block of `docs/deployment/deployment.md`; take each `--tags`
+expression and list the scenarios it selects with behave's own tag matching. It
+must fail if a command has no `--tags`.
+
 ## 5. Deployment impact
 No change to build, image, dependencies, environments, CI secrets or the TOML of
 the deployment spec: only the standard library is used, and `deploy/env.sh cmd`
@@ -385,6 +439,15 @@ key.
 **One change:** real runs on the owner's machine now need a new secret.
 `docs/deployment/deployment.md` gains a "Runtime configuration" section saying
 so, and is back at `status: draft` for approval at Gate 2.
+
+**Change after P7:** the staging `tests` command in
+`docs/deployment/deployment.md` now selects `not @manual and not @realdata`
+(REQ-NFR-006), and the spec is `status: draft` again for Gate 2. The production
+`smoke` command is unchanged: the `@realdata` scenario has no `@smoke` tag. The
+real key is still not a CI or release secret.
+
+`CLAUDE.md` says acceptance tests never call the real services. One task should
+add the exception: `@realdata` scenarios, run only by the `realdata` command.
 
 Existing databases gain the tables on the next `db init` or load. No manual step.
 
@@ -455,6 +518,7 @@ Existing databases gain the tables on the next `db init` or load. No manual step
 | REQ-DISQ-062 | `stats.py`, `load_officers.py` |
 | REQ-NFR-004 | `cache.py`, both loads, `match.py`, `scripts/measure_disqualified.py` |
 | REQ-NFR-005 | `parse.py`, `cache.py` |
+| REQ-NFR-006 | `.claude/factory.json` (already excludes `@realdata`), `docs/deployment/deployment.md`, `specs/steps/disqualified_realdata_steps.py` |
 
 Unqualified module names are under `disqualified/`.
 
@@ -471,11 +535,16 @@ Unqualified module names are under `disqualified/`.
 | The key is sent to any HTTPS `--base-url` | Accepted at Gate 1; redirects are never followed |
 | REQ-NFR-004 and the rate limit have manual scenarios only | `measure_disqualified.py`, `check_rate_limit.py` and unit tests before release |
 | Retry scenarios slow the acceptance run by about a minute | Accepted |
+| The real-data check takes much longer than 15 minutes: the number of companies is bounded, but not their officers | Rate limiting and retries still apply; a load that passes 1500 s fails the check. Then shrink the sample in the spec |
+| The fixed week yields no usable company number, or the real services are down or have changed their data | The scenario fails with counts only. Run it again, or change the period in the spec |
+| The sample holds no possible match or no candidate, so match and details parsing go unchecked on real data | Accepted in the requirements |
+| The real-data run leaves personal data behind if the process is killed | It is only in a `links-*` system temporary folder, outside git; delete it by hand |
 
 ## 8. Project scripts
 | Script | Purpose | Usage | New? |
 |---|---|---|---|
-| `scripts/factory_cmd.py` | Unit, lint and acceptance checks | `python3 scripts/factory_cmd.py unit\|lint\|cucumber` | existing |
+| `scripts/factory_cmd.py` | Unit, lint and acceptance checks, and the real-data check (no new script needed) | `python3 scripts/factory_cmd.py unit\|lint\|cucumber`; `FACTORY_FEATURE=specs/003-find-disqualified-directors-linked-contract python3 scripts/factory_cmd.py realdata` | existing |
+| `scripts/factory_run.py` | Rerun only the real-data check and record it in P5 | `python3 scripts/factory_run.py specs/003-find-disqualified-directors-linked-contract --realdata` | existing |
 | `scripts/refresh_companies.sh`, `scripts/refresh_contracts.sh` | Real-data inputs, run first | as in `docs/scripts.md` | existing |
 | `scripts/refresh_disqualified.sh` | Real-data run on the owner's machine: load officers, load disqualifications, write the report, show stats; stops at the first failure; exit 2 with a usage line for more than one argument; honours `LINKS_DB`, `LINKS_DATA` | `bash scripts/refresh_disqualified.sh [OUT_DIR]` (default `reports`) | new |
 | `scripts/measure_disqualified.py` | REQ-NFR-004: in a temporary directory, make a database with 10,000 linked companies and a warm cache for `--officers` synthetic officers (written with `ResponseCache`, base URL `http://127.0.0.1:9`, so any request fails), run both loads with a dummy key; print counts, seconds and peak memory only; exit 1 if a load fails, the total is 300 s or more, or memory reaches 4 GB (Linux). Reuses `measure_load.run_load` | `python3 scripts/measure_disqualified.py [--officers 100000]` | new |

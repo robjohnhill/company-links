@@ -1,9 +1,9 @@
 ---
 id: deployment
 title: company-links deployment spec
-status: approved
+status: draft
 owner: rob
-approved_by: robjohnhill
+approved_by:
 supersedes:
 ---
 
@@ -64,7 +64,7 @@ name = "staging"
 url = ""
 deploy = "bash deploy/env.sh deploy"
 health = "bash deploy/env.sh health"
-tests = '''bash deploy/env.sh ensure && pip install -q -r requirements-dev.txt && LINKS_CMD="$(bash deploy/env.sh cmd)" behave specs --tags='not @manual' -f json -o "$FACTORY_PHASE_DIR/cucumber.json" -f progress'''
+tests = '''bash deploy/env.sh ensure && pip install -q -r requirements-dev.txt && LINKS_CMD="$(bash deploy/env.sh cmd)" behave specs --tags='not @manual and not @realdata' -f json -o "$FACTORY_PHASE_DIR/cucumber.json" -f progress'''
 rollback = "bash deploy/env.sh rollback"
 secrets = ["GITHUB_TOKEN"]
 
