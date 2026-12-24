@@ -335,6 +335,15 @@ class Driver:
 
     def gate(self, g: int) -> int | None:
         author = "analyst" if g == 1 else "architect"
+        ro = fs.reopened(self.d)
+        if ro and not ro.get(author) and not self.feedback:  # REQ-ORCH-010: the change reaches both authors
+            self.agent(author, f"Feature folder: `{self.rel}`. The feature passed P7 and was reopened: read the "
+                               f"last \"## Change after the feature passed P7\" section of `{self.rel}/request.md`, "
+                               f"then revise {'`requirements.md` and `acceptance.feature`' if g == 1 else '`design.md`'}"
+                               f" for that change only.", phase=f"GATE{g}")
+            self.lint_or_fix(author, f"GATE{g}")
+            ro[author] = True
+            (self.d / "phases" / fs.REOPENED).write_text(json.dumps(ro, indent=2) + "\n")
         if self.feedback:
             fb = self.feedback.resolve()
             self.agent(author, f"Feature folder: `{self.rel}`. The maintainer answered at Gate {g}: read "
@@ -396,9 +405,19 @@ class Driver:
                                   capture_output=True, text=True)
         if probs.returncode != 0:
             raise Stop(EXIT_STOP, "P3", "specs are not approved", probs.stdout)
-        self.agent("planner", f"Feature folder: `{self.rel}`. Write `tasks.md` from the approved specs, "
-                              f"maximising parallel tasks. Include tasks for any project scripts in the design.",
-                   phase="P3")
+        ro = fs.reopened(self.d)
+        if ro and (self.d / "tasks.md").exists():  # REQ-ORCH-010: add tasks for the change, keep the rest
+            self.agent("planner", f"Feature folder: `{self.rel}`. The feature was reopened for the change in the "
+                                  f"last \"## Change after the feature passed P7\" section of `{self.rel}/request.md`. "
+                                  f"Add new open tasks to `tasks.md` (IDs after the last one) that implement and test "
+                                  f"that change from the approved specs. Do not change or untick existing tasks.",
+                       phase="P3")
+            ro["planner"] = True
+            (self.d / "phases" / fs.REOPENED).write_text(json.dumps(ro, indent=2) + "\n")
+        else:
+            self.agent("planner", f"Feature folder: `{self.rel}`. Write `tasks.md` from the approved specs, "
+                                  f"maximising parallel tasks. Include tasks for any project scripts in the design.",
+                       phase="P3")
         self.lint_or_fix("planner", "P3")
         fs.cmd_approve(self.d, "tasks.md", "factory")
         self.summary(3, "Task plan", "planner", metrics={"tasks": len(self.tasks())})
@@ -495,6 +514,11 @@ class Driver:
                         "--base", self.base], cwd=self.root, capture_output=True)
         self.commit(f"docs(spec): {self.d.name} P4 P5 summaries")
 
+    @staticmethod
+    def review_written(path: Path, n: int) -> bool:
+        text = path.read_text() if path.exists() else ""
+        return review_attempts(text) >= n and last_verdict(text) is not None
+
     def reviews(self, pending: list[str]) -> None:
         maxa = int(self.cfg.get("max_review_attempts", 3))
         model = "opus" if self.risky() or any("complex" in t.flags for t in self.tasks()) else None
@@ -506,8 +530,16 @@ class Driver:
             agent, f, _, _, _ = sides[p]
             path = self.d / f
             n = review_attempts(path.read_text() if path.exists() else "") + 1
-            self.agent(agent, f"Feature folder: `{self.rel}`, branch `factory/{self.d.name}`, base "
-                              f"`{self.base}`. Review attempt {n}.", phase=p, model=model)
+            prompt = (f"Feature folder: `{self.rel}`, branch `factory/{self.d.name}`, base "
+                      f"`{self.base}`. Review attempt {n}.")
+            self.agent(agent, prompt, phase=p, model=model)
+            if not self.review_written(path, n):   # REQ-ORCH-006: one retry, then stop with the reason
+                self.log(f"{p}: {agent} wrote no `## Attempt {n}` section with a VERDICT in {f}; retrying once")
+                self.agent(agent, prompt + f" You must append a `## Attempt {n}` section ending in a "
+                                           f"`VERDICT: PASS` or `VERDICT: FAIL` line to `{self.rel}/{f}`.",
+                           phase=p, model=model)
+                if not self.review_written(path, n):
+                    raise Stop(EXIT_STOP, p, f"{agent} wrote no review for attempt {n} in {f}")
             return p, n
 
         with ThreadPoolExecutor(max_workers=2) as ex:
