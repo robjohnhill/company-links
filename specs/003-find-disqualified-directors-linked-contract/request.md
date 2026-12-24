@@ -82,3 +82,9 @@ Answers to Gate 1 (owner, via Claude under R17):
    needed for the purpose, with the retention in answer 1, possible-match wording and counts-only output;
    (b) secrets: the key is sent only over HTTPS; with `--base-url` it is sent over plain HTTP only to
    localhost/127.0.0.1 (tests), and any other non-HTTPS base URL is refused with an error before any request.
+
+## Change after the feature passed P7 (2026-12-24 18:19 UTC)
+
+Factory rule R23 (REQ-RDC-001): a feature that reads external data needs at least one `@realdata` acceptance scenario that runs it on a small real sample, checks counts and invariants only (never names, dates of birth or company numbers), and is tagged `@needs:COMPANIES_HOUSE_API_KEY`. This feature calls the Companies House API and has none, so its real-data check cannot run.
+
+Add `@realdata @needs:COMPANIES_HOUSE_API_KEY` scenarios that, against the real API and real Contracts Finder awards for one short window (for example one day): load the awards and links, run `links load officers`, `links load disqualifications` and the report, and check invariants such as: every command exits 0; the officers count is at least the number of linked companies found; "not found" is a small share of linked companies; every possible match in the report has a disqualification; the report and the output contain no key. Keep the sample small enough to finish in about 15 minutes within the API rate limit (REQ-DISQ-007); if the CLI has no way to bound the sample, add one. The data stays in the scenario's temporary folder, never in git. The normal suite excludes `@realdata`; the project's `realdata` command runs them.
