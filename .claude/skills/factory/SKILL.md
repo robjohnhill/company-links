@@ -45,7 +45,7 @@ Ask: approve, or reject with feedback.
 ## 3. Exit 0: ready for a PR
 Show `.factory/out/pr-title.txt` and `pr-body.md`. **Ask** whether to push and
 open the PR. Only on a clear yes: `git push -u origin factory/<id>` and
-`gh pr create --title "<title>" --body-file .factory/out/pr-body.md`. Merging is
+`gh pr create --base "$(cat .factory/out/pr-base.txt)" --title "<title>" --body-file .factory/out/pr-body.md`. Merging is
 for a human (P8).
 
 ## 4. Exit 20 or 3: stopped
