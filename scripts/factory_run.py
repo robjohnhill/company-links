@@ -12,6 +12,7 @@ A script runs the pipeline; models are called only for phase agents:
       [--fix-ci LOG]                            fix a failed PR check, then stop
       [--interactive]                           ask at human gates on the terminal
       [--realdata]                              rerun only the real-data check (REQ-RDC-004)
+      [--on BRANCH]                             new feature only: stack it on BRANCH (REQ-ORCH-011)
 
 Exit codes: 0 done (PR files written) | 10 waiting at a gate | 20 stopped | 3 budget exhausted.
 Every agent run: claude -p "<prompt>" --agent <name> [--model M] --permission-mode acceptEdits
@@ -657,8 +658,15 @@ class Driver:
         title = (fl.parse_front_matter((self.d / "requirements.md").read_text())[0] or {}).get("title", self.d.name)
         title = re.sub(r":\s*Requirements$", "", title)
         (self.out / "pr-title.txt").write_text(f"feat: {title} ({self.d.name})\n")
+        stack = self.d / "phases" / "stack.json"
+        lower = json.loads(stack.read_text()).get("base") if stack.exists() else None
+        (self.out / "pr-base.txt").write_text(f"{lower or self.base}\n")   # REQ-ORCH-011
+        note = (f"> **Stacked on `{lower}`.** Merge that branch's PR into `{self.base}` first; GitHub then "
+                f"retargets this PR to `{self.base}`. Never merge this PR into `{lower}`, and resolve a conflict in "
+                f"a factory-managed file with `python3 scripts/factory_sync.py .`, never by picking a side "
+                f"(REQ-UNI-008).\n\n") if lower else ""
         (self.out / "pr-body.md").write_text(
-            report.read_text().replace("# Feature report: ", "## Feature report: ", 1)
+            note + report.read_text().replace("# Feature report: ", "## Feature report: ", 1)
             + f"\nSpecs: `{self.rel}/`; traceability: `{self.rel}/traceability.md`. "
             f"Model runs this session: {self.runs}, estimated cost {self.budget.spent:.2f} USD.\n")
         return EXIT_DONE
@@ -744,13 +752,28 @@ class Driver:
 
 # ---------------------------------------------------------------- entry
 
-def start_feature(root: Path, request: str) -> Path:
+def start_point(root: Path, base: str) -> str:
+    """origin/<base> (fetched) when the remote has it, else the local base branch (REQ-ORCH-011)."""
+    if fl.git(root, "remote").strip():
+        subprocess.run(["git", "-C", str(root), "fetch", "-q", "origin", base], capture_output=True)
+        if fl.git(root, "rev-parse", "--verify", "-q", f"origin/{base}").strip():
+            return f"origin/{base}"
+    return base
+
+
+def start_feature(root: Path, request: str, on: str | None = None) -> Path:
+    base = fl.load_config(root).get("base_branch", "main")
+    start = on or start_point(root, base)
     made = fs.cmd_new(root, request.splitlines()[0][:80], None)
     d = root / made["dir"]
     (d / "request.md").write_text(f"# Request\n\n{request.strip()}\n")
-    r = subprocess.run(["git", "-C", str(root), "switch", "-q", "-c", made["branch"]], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(root), "switch", "-q", "-c", made["branch"], "--no-track", start],
+                       capture_output=True, text=True)
     if r.returncode != 0:
         subprocess.run(["git", "-C", str(root), "switch", "-q", made["branch"]], check=True)
+    if on:
+        (d / "phases").mkdir(exist_ok=True)
+        (d / "phases" / "stack.json").write_text(json.dumps({"base": on}) + "\n")
     subprocess.run(["git", "-C", str(root), "add", "-A", "--", "specs"], check=True)
     subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", f"docs(spec): {made['id']} request"], check=True)
     return d
@@ -767,10 +790,11 @@ def main(argv=None) -> int:
     ap.add_argument("--fix-ci")
     ap.add_argument("--interactive", action="store_true")
     ap.add_argument("--realdata", action="store_true")
+    ap.add_argument("--on", help="new feature only: stack it on this branch (REQ-ORCH-011)")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve() if a.root else fl.repo_root()
     tgt = (root / a.target)
-    d = tgt.resolve() if tgt.is_dir() else start_feature(root, a.target)
+    d = tgt.resolve() if tgt.is_dir() else start_feature(root, a.target, a.on)
     if a.budget is None:
         b = fl.autopilot_config(fl.load_config(root))["budget_usd"]
         a.budget = cost_ledger.allowed(b, cost_ledger.feature_spent(d), None)["allowed_usd"]

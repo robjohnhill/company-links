@@ -66,6 +66,12 @@ deploy/test/rollback commands in `docs/deployment/deployment.md`.
   fails on any drift. This project customises only `.claude/factory.json`, the
   deployment spec, its specs, code and project scripts, the rest of this file,
   and extra `permissions.allow` rules.
+- **A merge conflict in a managed file is resolved by `factory_sync.py`
+  (REQ-UNI-008),** run on the merged branch, never by choosing either side.
+- **Features start from the base branch (REQ-ORCH-011).** Stack a feature on an
+  unmerged one only when it needs that code: `factory_run.py "<request>" --on
+  factory/<lower>`. Merge stacked PRs bottom-up into the base branch, never into
+  each other.
 - **Factory changes are made in the factory (REQ-UNI-005).** An owner instruction
   about how the factory works, or a factory bug found here, is a change to the
   software-factory repo: a rule in its `docs/factory-rules.md`, then spec-first,
