@@ -152,6 +152,9 @@ def approve_waiting(root: Path, d: Path, user: str) -> dict:
     gate = {"GATE1": 1, "GATE2": 2}.get(st["next"])
     if gate is None:
         return {"approved": [], "note": f"nothing waiting for approval (next {st['next']})"}
+    asked = fs.open_questions(root, d, gate)
+    if asked:  # REQ-AUTO-019: an unanswered question is answered by a comment, not approved past
+        return {"approved": [], "note": "unanswered owner questions; reply with the answers", "questions": asked}
     done = []
     for p in fs.gate_files(root, d, gate):
         fs.cmd_approve(p.parent, p.name, user)
@@ -268,7 +271,7 @@ def gate_comment(wait: dict, issue: int) -> str:
     lines = [f"**The factory is waiting for you at Gate {wait.get('gate')}.**", "", "Why:"]
     lines += [f"- {r}" for r in wait.get("reasons", [])]
     if wait.get("questions"):
-        lines += ["", "Questions from the Spec Critic:"] + [f"- {q}" for q in wait["questions"]]
+        lines += ["", "Questions for you (answer them in a comment):"] + [f"- {q}" for q in wait["questions"]]
     lines += ["", "Reply on this issue to continue:",
               "- `/approve` approves the gate as it stands (your login is recorded as the approver);",
               "- any other comment is added to the request as a clarification and the phase re-runs."]

@@ -572,3 +572,28 @@ def merge_settings(project: dict, factory: dict) -> dict:
     if "hooks" in factory:
         out["hooks"] = factory["hooks"]
     return out
+
+
+# ---------------------------------------------------------------- owner questions (REQ-AUTO-019)
+QUESTIONS_HEADING = re.compile(r"^#{2,3}\s+(?:\d+\.\s*)?(?:Open questions|Questions for the owner)\s*$", re.I)
+NO_QUESTION = re.compile(r"^(?:none|n/?a|no open questions|nothing)\W*$", re.I)
+
+
+def owner_questions(text: str) -> list[str]:
+    """Unanswered owner questions: the list items under "Open questions" or "Questions for the owner",
+    up to the next heading; "none" means none. Answered ones belong under "Decisions"."""
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    out, inside = [], False
+    for line in text.splitlines():
+        s = line.strip()
+        if QUESTIONS_HEADING.match(s):
+            inside = True
+            continue
+        if inside and s.startswith("#"):
+            inside = False
+        if inside and re.match(r"^(?:[-*]|\d+[.)])\s+", s):
+            item = re.sub(r"^(?:[-*]|\d+[.)])\s+", "", s).strip()
+            if item and not NO_QUESTION.match(item.strip("*_ ")):
+                out.append(item)
+    return out
+
