@@ -30,6 +30,13 @@ last and protected by required reviewers in GitHub (Settings > Environments). --
 ## Secrets
 <!-- Names only, never values. Store them as GitHub environment secrets. -->
 
+## Questions for the owner
+<!-- DevOps decisions only the owner can make (REQ-DSP-006): artifact and registry,
+environments and production approvers, hosting and cost, secrets and accounts,
+release trigger. One item each: - **Q1:** <decision> Options: … Proposed: ….
+The spec cannot be approved until this says "none"; answers move under "### Decisions". -->
+- none
+
 ## Contract
 Commands run with `bash -euo pipefail` and receive `FACTORY_DIGEST`,
 `FACTORY_VERSION`, `FACTORY_REGISTRY`, `FACTORY_ENV`, `FACTORY_ENV_URL`,

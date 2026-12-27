@@ -6,7 +6,7 @@ name: factory-pr
 
 on:
   pull_request:
-    branches: [main]            # GENERATE: base_branch from .claude/factory.json
+    branches: [main, 'factory/**']   # GENERATE: base_branch from .claude/factory.json; factory/** = stacked feature PRs (REQ-UNI-007)
 
 permissions:
   contents: read                # REQ-SAF-004

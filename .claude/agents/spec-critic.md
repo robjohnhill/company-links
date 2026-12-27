@@ -51,7 +51,10 @@ going through without a human, not to polish wording.
 - Data migrations, security, compatibility and rollback: are they handled?
 
 ## Findings
-- `- QUESTION:` something only the requester or maintainer can decide
+- `- QUESTION:` something only the requester or maintainer can decide, including a
+  decision of that kind the author took without asking (R25). Questions the author
+  already listed under "Open questions" or "Questions for the owner" are asked
+  anyway; don't repeat them
   (product intent, a business rule, a trade-off). Don't ask what you can
   check in the code.
 - `- BLOCKING: <category>: <why>` a defect the author agent can fix without a

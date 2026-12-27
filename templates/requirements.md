@@ -36,5 +36,7 @@ Non-functional requirements use AREA NFR.
 - **REQ-NFR-001:** The system SHALL <measurable quality>.
 
 ## 5. Open questions
-<!-- Anything the Analyst could not decide. The factory asks these before Gate 1. -->
+<!-- Decisions only the owner can make (REQ-ANL-005). One item each:
+- **Q1:** <decision> Options: A) … B) … Proposed: <pick and why>.
+Gate 1 waits until this says "none"; answered items move under "### Decisions". -->
 - none

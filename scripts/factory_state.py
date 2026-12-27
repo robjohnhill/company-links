@@ -134,6 +134,10 @@ def cmd_tick(d: Path, task: str) -> dict:
 
 def cmd_approve(d: Path, name: str, user: str) -> dict:
     p = d / name
+    qs = fl.owner_questions(p.read_text())
+    if qs:  # REQ-AUTO-019: answer first, then approve
+        raise SystemExit(json.dumps({"error": f"{name} has {len(qs)} unanswered owner question(s); answer them "
+                                              f"and move them under Decisions first", "questions": qs}))
     p.write_text(fl.set_front_matter(p.read_text(), {"status": "approved", "approved_by": user}))
     return {"approved": name, "by": user}
 
@@ -239,6 +243,15 @@ def gate_files(root: Path, d: Path, gate: int) -> list[Path]:
     return files
 
 
+def open_questions(root: Path, d: Path, gate: int) -> list[str]:
+    """Owner questions the gate's authors left open (REQ-ANL-005, REQ-ARC-006, REQ-DSP-006)."""
+    files = [("analyst", d / "requirements.md")] if gate == 1 else [("architect", d / "design.md")]
+    if gate == 2 and status_of(root / fl.DEPLOYMENT_SPEC) == "draft":
+        files.append(("architect", root / fl.DEPLOYMENT_SPEC))
+    return [f"{who} question ({p.name}): {q}" for who, p in files if p.exists()
+            for q in fl.owner_questions(p.read_text())]
+
+
 def gate_decision(root: Path, d: Path, gate: int, labels: list[str], lint: list[str] | None = None) -> dict:
     """Pure decision for REQ-AUTO-004/008/009: lint clean + critic PASS + no risk."""
     import risk_check  # local import: same directory
@@ -257,6 +270,9 @@ def gate_decision(root: Path, d: Path, gate: int, labels: list[str], lint: list[
     elif rv.verdict != "PASS":
         reasons.append(f"Spec Critic verdict {rv.verdict or 'missing'}")
         questions = rv.questions + [f"(blocking) {b}" for b in rv.blocking]
+    asked = open_questions(root, d, gate)       # REQ-AUTO-019: the owner answers before the gate passes
+    reasons += asked
+    questions = asked + questions
     files: list[str] = []
     if gate == 2 and status_of(root / fl.DEPLOYMENT_SPEC) == "draft":
         files.append(str(fl.DEPLOYMENT_SPEC))

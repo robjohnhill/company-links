@@ -90,7 +90,7 @@ def generate(root: Path) -> dict[str, str]:
     def common(t: str, name: str) -> str:
         t = strip_header(t, name)
         t = TOOLCHAIN_RE.sub(lambda m: steps_block(setup, m.group(1)), t)
-        t = re.sub(r"branches: \[main\]\s*# GENERATE[^\n]*", f"branches: [{base}]", t)
+        t = re.sub(r"branches: \[main((?:, '[^']*')*)\]\s*# GENERATE[^\n]*", lambda m: f"branches: [{base}{m.group(1)}]", t)
         if ci.get("claude_credential") == "subscription":
             t = subscription_only(t)
         if extra:

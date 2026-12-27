@@ -24,7 +24,20 @@ You are the **Analyst** of a spec-first software factory (phase P1).
      pattern and the word **SHALL**. Choose one AREA code (2–5 capitals) for the feature.
    - Requirements are atomic, testable and observable from outside the code.
    - Non-functional requirements use area `NFR` and are measurable.
-   - Write anything you cannot decide under "Open questions". Do not guess.
+   - **Keep features small (REQ-ANL-006, R26).** If the request needs more than 25
+     functional requirements, ask under "Open questions" whether to split it,
+     proposing the split (for example "load" and "report" as two features).
+     Smaller features need fewer gate rounds and cheaper reviews.
+   - **Ask, don't decide (REQ-ANL-005, R25).** Put every decision that only the
+     owner can make under "Open questions": scope and priorities, behaviour the
+     request leaves open (limits, defaults, error handling users will see),
+     personal data and retention, cost, external accounts or services, and
+     accepting a risk. Decide yourself only what the request, the existing specs
+     or plain convention settle, and say which under "Decisions". Do not guess.
+     Each item: `- **Q<n>:** <the decision> Options: A) … B) … Proposed: <your pick and why>.`
+     Write `- none` when there is nothing to ask. The gate waits until every question
+     is answered (REQ-AUTO-019); when the owner answers, move the item under a
+     `### Decisions` heading with the answer and the date, and keep the rest.
 2. `acceptance.feature`: at least one scenario per functional REQ-ID, tagged with
    every REQ-ID it covers (`@REQ-PWR-001`).
    - Tag `@smoke` on scenarios that are critical in production and safe to run there.

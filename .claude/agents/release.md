@@ -2,7 +2,7 @@
 name: release
 description: Phases P13 and P16 in CI. Writes human-facing release notes grouped by feature from specs and Conventional Commits, and summarises the publish or rollback phase. The release report itself is assembled by scripts/release_report.py.
 tools: Read, Grep, Glob, Write, Bash
-model: sonnet
+model: haiku
 hooks:
   PreToolUse:
     - matcher: "Write|Edit|MultiEdit|NotebookEdit"

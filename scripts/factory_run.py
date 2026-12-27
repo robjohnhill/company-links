@@ -12,6 +12,7 @@ A script runs the pipeline; models are called only for phase agents:
       [--fix-ci LOG]                            fix a failed PR check, then stop
       [--interactive]                           ask at human gates on the terminal
       [--realdata]                              rerun only the real-data check (REQ-RDC-004)
+      [--on BRANCH]                             new feature only: stack it on BRANCH (REQ-ORCH-011)
 
 Exit codes: 0 done (PR files written) | 10 waiting at a gate | 20 stopped | 3 budget exhausted.
 Every agent run: claude -p "<prompt>" --agent <name> [--model M] --permission-mode acceptEdits
@@ -327,6 +328,23 @@ class Driver:
         p = self.d / "tasks.md"
         return fl.parse_tasks(p.read_text()) if p.exists() else []
 
+    def last_review_commit(self, path: Path) -> str:
+        """The commit that last changed a review file: what a re-review starts from (REQ-SCR-017/018)."""
+        return self.git("log", "-1", "--format=%h", "--", str(path.relative_to(self.root)), check=False).strip()
+
+    def since_prompt(self, path: Path, what: str) -> str:
+        sha = self.last_review_commit(path) if path.exists() and path.read_text().strip() else ""
+        if not sha:
+            return ""
+        return (f" Your last review is in commit `{sha}`. Verify that its findings are fixed, then review only "
+                f"{what} since then (`git diff {sha}..HEAD`), reading other files only as context; do not "
+                f"re-review unchanged work.")
+
+    def review_models(self) -> dict[str, str | None]:
+        """REQ-SCR-016: Opus where the risk needs it, Sonnet (the agent default) otherwise."""
+        risky, complex_ = self.risky(), any("complex" in t.flags for t in self.tasks())
+        return {"P6": "opus" if risky or complex_ else None, "P7": "opus" if risky and complex_ else None}
+
     def risky(self) -> bool:
         files = self.git("diff", "--name-only", f"{self.base}...HEAD", check=False).split()
         return risk_check.check(files, self.cfg, self.d, self.labels)["risky"]
@@ -375,7 +393,9 @@ class Driver:
             fb = self.feedback.resolve()
             self.agent(author, f"Feature folder: `{self.rel}`. The maintainer answered at Gate {g}: read "
                                f"`{os.path.relpath(fb, self.root)}` and `{self.rel}/request.md`, then revise "
-                               f"{'`requirements.md` and `acceptance.feature`' if g == 1 else '`design.md`'}.",
+                               f"{'`requirements.md` and `acceptance.feature`' if g == 1 else '`design.md`'}. "
+                               f"Move each question the owner answered from the questions section to "
+                               f"\"Decisions\" with the answer; keep any still unanswered.",
                        phase=f"GATE{g}")
             self.lint_or_fix(author, f"GATE{g}")
             self.feedback = None
@@ -383,8 +403,10 @@ class Driver:
             return self.human_gate(g)
         rp = self.d / "review-spec.md"
         n = critic_sections(rp.read_text() if rp.exists() else "", g) + 1
-        self.agent("spec-critic", f"Feature folder: `{self.rel}`. Gate {g} attempt {n}.", phase=f"GATE{g}",
+        self.agent("spec-critic", f"Feature folder: `{self.rel}`. Gate {g} attempt {n}."
+                   + (self.since_prompt(rp, "the spec files changed") if n > 1 else ""), phase=f"GATE{g}",
                    model="opus")
+        self.commit(f"docs(spec): {self.d.name} gate {g} review attempt {n}")  # a re-review starts here (REQ-SCR-018)
         rv = fl.parse_critic(rp.read_text(), g)
         if rv and rv.notes:
             self.log(f"GATE{g}: {len(rv.notes)} uncategorised BLOCKING finding(s) counted as notes (REQ-AUTO-018)")
@@ -394,7 +416,8 @@ class Driver:
                                f"Change nothing else.",
                        phase=f"GATE{g}")
             self.lint_or_fix(author, f"GATE{g}")
-            self.agent("spec-critic", f"Feature folder: `{self.rel}`. Gate {g} attempt {n + 1}.",
+            self.agent("spec-critic", f"Feature folder: `{self.rel}`. Gate {g} attempt {n + 1}."
+                       + self.since_prompt(rp, "the spec files changed"),
                        phase=f"GATE{g}", model="opus")
         res, code = fs.cmd_autogate(self.root, self.d, g, self.labels)
         self.commit(f"docs(spec): {self.d.name} gate {g} {'approved by autopilot' if code == 0 else 'waiting'}")
@@ -406,14 +429,18 @@ class Driver:
 
     def human_gate(self, g: int) -> int | None:
         files = [str(p.relative_to(self.root)) for p in fs.gate_files(self.root, self.d, g)]
-        wait = {"gate": g, "approved": False, "reasons": ["human approval required (autopilot off)"],
-                "questions": [], "files": files}
+        asked = fs.open_questions(self.root, self.d, g)   # REQ-AUTO-019
+        wait = {"gate": g, "approved": False, "reasons": ["human approval required (autopilot off)"] + asked,
+                "questions": asked, "files": files}
         if not self.interactive:
             (self.d / "phases" / "gate-wait.json").write_text(json.dumps(wait, indent=2) + "\n")
             return EXIT_WAIT
         print(f"\nGate {g}: review {', '.join(files)}", file=sys.stderr)
-        ans = input("Approve? [y = approve / anything else = feedback]: ").strip()
-        if ans.lower() in ("y", "yes"):
+        for q in asked:
+            print(f"  {q}", file=sys.stderr)
+        ans = input("Answer the questions: " if asked else
+                    "Approve? [y = approve / anything else = feedback]: ").strip()
+        if ans.lower() in ("y", "yes") and not asked:
             user = self.git("config", "user.name", check=False).strip() or "human"
             for p in fs.gate_files(self.root, self.d, g):
                 fs.cmd_approve(p.parent, p.name, user)
@@ -597,7 +624,7 @@ class Driver:
 
     def reviews(self, pending: list[str]) -> None:
         maxa = int(self.cfg.get("max_review_attempts", 3))
-        model = "opus" if self.risky() or any("complex" in t.flags for t in self.tasks()) else None
+        models = self.review_models()
         sides = {"P6": ("code-reviewer", "review-code.md", "developer", 6, "Code review"),
                  "P7": ("test-reviewer", "review-test.md", "test-engineer", 7, "Test review")}
         todo = [p for p in ("P6", "P7") if p in pending]
@@ -607,7 +634,8 @@ class Driver:
             path = self.d / f
             n = review_attempts(path.read_text() if path.exists() else "") + 1
             prompt = (f"Feature folder: `{self.rel}`, branch `factory/{self.d.name}`, base "
-                      f"`{self.base}`. Review attempt {n}.")
+                      f"`{self.base}`. Review attempt {n}." + self.since_prompt(path, "the code and tests changed"))
+            model = models[p]
             self.agent(agent, prompt, phase=p, model=model)
             if not self.review_written(path, n):   # REQ-ORCH-006: one retry, then stop with the reason
                 self.log(f"{p}: {agent} wrote no `## Attempt {n}` section with a VERDICT in {f}; retrying once")
@@ -620,6 +648,7 @@ class Driver:
 
         with ThreadPoolExecutor(max_workers=2) as ex:
             done = list(ex.map(review, todo))
+        self.commit(f"docs(spec): {self.d.name} review attempt")  # before fixes, so a re-review sees them (REQ-SCR-017)
         fixed = False
         for p, n in done:
             agent, f, fixer, num, name = sides[p]
@@ -657,8 +686,15 @@ class Driver:
         title = (fl.parse_front_matter((self.d / "requirements.md").read_text())[0] or {}).get("title", self.d.name)
         title = re.sub(r":\s*Requirements$", "", title)
         (self.out / "pr-title.txt").write_text(f"feat: {title} ({self.d.name})\n")
+        stack = self.d / "phases" / "stack.json"
+        lower = json.loads(stack.read_text()).get("base") if stack.exists() else None
+        (self.out / "pr-base.txt").write_text(f"{lower or self.base}\n")   # REQ-ORCH-011
+        note = (f"> **Stacked on `{lower}`.** Merge that branch's PR into `{self.base}` first; GitHub then "
+                f"retargets this PR to `{self.base}`. Never merge this PR into `{lower}`, and resolve a conflict in "
+                f"a factory-managed file with `python3 scripts/factory_sync.py .`, never by picking a side "
+                f"(REQ-UNI-008).\n\n") if lower else ""
         (self.out / "pr-body.md").write_text(
-            report.read_text().replace("# Feature report: ", "## Feature report: ", 1)
+            note + report.read_text().replace("# Feature report: ", "## Feature report: ", 1)
             + f"\nSpecs: `{self.rel}/`; traceability: `{self.rel}/traceability.md`. "
             f"Model runs this session: {self.runs}, estimated cost {self.budget.spent:.2f} USD.\n")
         return EXIT_DONE
@@ -744,13 +780,28 @@ class Driver:
 
 # ---------------------------------------------------------------- entry
 
-def start_feature(root: Path, request: str) -> Path:
+def start_point(root: Path, base: str) -> str:
+    """origin/<base> (fetched) when the remote has it, else the local base branch (REQ-ORCH-011)."""
+    if fl.git(root, "remote").strip():
+        subprocess.run(["git", "-C", str(root), "fetch", "-q", "origin", base], capture_output=True)
+        if fl.git(root, "rev-parse", "--verify", "-q", f"origin/{base}").strip():
+            return f"origin/{base}"
+    return base
+
+
+def start_feature(root: Path, request: str, on: str | None = None) -> Path:
+    base = fl.load_config(root).get("base_branch", "main")
+    start = on or start_point(root, base)
     made = fs.cmd_new(root, request.splitlines()[0][:80], None)
     d = root / made["dir"]
     (d / "request.md").write_text(f"# Request\n\n{request.strip()}\n")
-    r = subprocess.run(["git", "-C", str(root), "switch", "-q", "-c", made["branch"]], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(root), "switch", "-q", "-c", made["branch"], "--no-track", start],
+                       capture_output=True, text=True)
     if r.returncode != 0:
         subprocess.run(["git", "-C", str(root), "switch", "-q", made["branch"]], check=True)
+    if on:
+        (d / "phases").mkdir(exist_ok=True)
+        (d / "phases" / "stack.json").write_text(json.dumps({"base": on}) + "\n")
     subprocess.run(["git", "-C", str(root), "add", "-A", "--", "specs"], check=True)
     subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", f"docs(spec): {made['id']} request"], check=True)
     return d
@@ -767,10 +818,11 @@ def main(argv=None) -> int:
     ap.add_argument("--fix-ci")
     ap.add_argument("--interactive", action="store_true")
     ap.add_argument("--realdata", action="store_true")
+    ap.add_argument("--on", help="new feature only: stack it on this branch (REQ-ORCH-011)")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve() if a.root else fl.repo_root()
     tgt = (root / a.target)
-    d = tgt.resolve() if tgt.is_dir() else start_feature(root, a.target)
+    d = tgt.resolve() if tgt.is_dir() else start_feature(root, a.target, a.on)
     if a.budget is None:
         b = fl.autopilot_config(fl.load_config(root))["budget_usd"]
         a.budget = cost_ledger.allowed(b, cost_ledger.feature_spent(d), None)["allowed_usd"]

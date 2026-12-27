@@ -36,10 +36,16 @@ If `docs/scripts.md` is missing, create it from `templates/scripts.md` and list 
 project's existing scripts (build, run, test, seed, deploy helpers) with the user.
 
 ## 2. Deployment spec (REQ-DSP-001/003/005)
-- If `docs/deployment/deployment.md` does not exist: tell the user, then draft it
-  from `templates/deployment.md`. Ask the user about the artifact, registry,
-  environments (in order, production last), deploy, health, test, smoke and
-  rollback commands, secret **names**, and the release trigger (manual or merge).
+- If `docs/deployment/deployment.md` does not exist: tell the user, then have the
+  **architect** agent draft it from the repository and `templates/deployment.md`
+  (REQ-DSP-006). It lists every DevOps decision it cannot read from the repo
+  under "Questions for the owner" with a proposed answer: the artifact, registry,
+  environments (in order, production last), hosting and cost, deploy, health,
+  test, smoke and rollback commands, secret **names** and the accounts behind
+  them, and the release trigger (manual or merge). Ask the owner each question
+  (with its options, proposed answer first), write the answers under
+  "### Decisions" and set the section to `- none`. `factory_state.py approve`
+  refuses while any question is open (REQ-AUTO-019).
   The draft goes through **Gate 1** (are the environments and behaviours right?)
   and **Gate 2** (are the commands and secrets right?). Approve with
   `python3 scripts/factory_state.py approve docs/deployment deployment.md <user>`.
