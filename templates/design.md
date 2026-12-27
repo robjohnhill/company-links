@@ -48,3 +48,9 @@ docs/scripts.md first and reuse what exists. Table: path | purpose | usage | new
 
 ## 9. ADRs
 <!-- Links to ADRs written for this feature, or "none". -->
+
+## 10. Questions for the owner
+<!-- Decisions only the owner can make (REQ-ARC-006). One item each:
+- **Q1:** <decision> Options: A) … B) … Proposed: <pick and why>.
+Gate 2 waits until this says "none"; answered items move under "### Decisions". -->
+- none

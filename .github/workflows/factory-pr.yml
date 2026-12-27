@@ -4,7 +4,7 @@ name: factory-pr
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'factory/**']
 
 permissions:
   contents: read                # REQ-SAF-004

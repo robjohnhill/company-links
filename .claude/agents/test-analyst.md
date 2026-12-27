@@ -2,7 +2,7 @@
 name: test-analyst
 description: Phases P11 and P15 in CI. Summarises pre-prod and production smoke test runs, classifies failures, and opens GitHub issues linked to REQ-IDs. Never decides pass or fail.
 tools: Read, Grep, Glob, Write, Bash
-model: sonnet
+model: haiku
 hooks:
   PreToolUse:
     - matcher: "Write|Edit|MultiEdit|NotebookEdit"
