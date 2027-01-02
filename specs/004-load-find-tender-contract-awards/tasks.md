@@ -70,7 +70,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: T1, T5
   - Done when: `stats_lines` follows design 4.6, reads the contract tables through `sourced` and stays read-only; unit tests cover one source, both, neither and an unmigrated database left byte for byte unchanged; lint clean
 
-- [ ] **T9: Report: source per contract and the two notes** `REQ-FTS-026` `REQ-FTS-029` `REQ-FTS-035` `REQ-DISQ-038` `REQ-DISQ-039` `REQ-DISQ-*`
+- [x] **T9: Report: source per contract and the two notes** `REQ-FTS-026` `REQ-FTS-029` `REQ-FTS-035` `REQ-DISQ-038` `REQ-DISQ-039` `REQ-DISQ-*`
   - Note: `REQ-DISQ-*` is there for lint coverage of a revised earlier feature; only REQ-DISQ-038 and 039 change, and the rest must keep passing
   - Track: dev
   - Files: src/links/disqualified/report.py, tests/test_disqualified_report.py
