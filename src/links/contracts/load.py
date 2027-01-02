@@ -5,7 +5,6 @@ prints only their class name.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
 from contextlib import suppress
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -15,11 +14,11 @@ import duckdb
 from links.companies.keys import name_key_sql, postcode_key_sql
 from links.contracts.link import rebuild_links
 from links.contracts.parse import Award, parse_release, rank
-from links.db import connect, init_schema
+from links.db import connect, init_schema, insert_rows
 from links.loaders.contracts_finder import fetch_releases
 
 _FEED = "contracts"
-_BATCH = 5_000  # rows per INSERT
+_SOURCE = "Contracts Finder"  # other sources share the tables (REQ-FTS-025)
 
 _CONTRACT_TYPES = {
     "ocid": "VARCHAR",
@@ -32,10 +31,11 @@ _CONTRACT_TYPES = {
     "award_date": "DATE",
     "value_amount": "DECIMAL(18,2)",
     "value_currency": "VARCHAR",
+    "source": "VARCHAR",
 }
 _SUPPLIER_TYPES = dict.fromkeys(
     ("ocid", "award_id", "supplier_id", "name", "postcode", "identifier_scheme",
-     "identifier_id", "coh_number"), "VARCHAR")
+     "identifier_id", "coh_number", "source"), "VARCHAR")
 _KEY_TYPES = {"ocid": "VARCHAR", "award_id": "VARCHAR"}
 
 
@@ -113,54 +113,38 @@ def _store(con: duckdb.DuckDBPyConnection, awards: list[Award]) -> tuple[int, in
     Returns the supplier rows written and how many of them have a generated id.
     """
     con.execute("CREATE TEMP TABLE incoming (ocid VARCHAR, award_id VARCHAR)")
-    _insert(con, "incoming", _KEY_TYPES, [(a.ocid, a.award_id) for a in awards])
+    insert_rows(con, "incoming", _KEY_TYPES, [(a.ocid, a.award_id) for a in awards])
     stored = {
         (ocid, award_id): rank(release_date, release_id)
         for ocid, award_id, release_date, release_id in con.execute(
             "SELECT ocid, award_id, release_date, release_id FROM contracts "
-            "SEMI JOIN incoming USING (ocid, award_id)").fetchall()
+            "SEMI JOIN incoming USING (ocid, award_id) WHERE source = ?",
+            [_SOURCE]).fetchall()
     }
     # An equal rank is a copy of the same release and is written again.
     written = [a for a in awards
                if (key := (a.ocid, a.award_id)) not in stored or _rank(a) >= stored[key]]
 
     con.execute("CREATE TEMP TABLE written (ocid VARCHAR, award_id VARCHAR)")
-    _insert(con, "written", _KEY_TYPES, [(a.ocid, a.award_id) for a in written])
+    insert_rows(con, "written", _KEY_TYPES, [(a.ocid, a.award_id) for a in written])
     for table in ("contracts", "contract_suppliers"):
         con.execute(f"DELETE FROM {table} USING written w "
-                    f"WHERE {table}.ocid = w.ocid AND {table}.award_id = w.award_id")
+                    f"WHERE {table}.ocid = w.ocid AND {table}.award_id = w.award_id "
+                    f"AND {table}.source = ?", [_SOURCE])
 
-    _insert(con, "contracts", _CONTRACT_TYPES, [
+    insert_rows(con, "contracts", _CONTRACT_TYPES, [
         (a.ocid, a.award_id, a.release_id, a.release_date, a.title, a.buyer_name,
          a.status, a.award_date,
          # As text: a list of decimals would be given one common type.
          None if a.value_amount is None else format(a.value_amount, "f"),
-         a.value_currency)
+         a.value_currency, _SOURCE)
         for a in written])
     suppliers = [(a, s) for a in written for s in a.suppliers]
-    _insert(con, "contract_suppliers", _SUPPLIER_TYPES, [
+    insert_rows(con, "contract_suppliers", _SUPPLIER_TYPES, [
         (a.ocid, a.award_id, s.supplier_id, s.name, s.postcode, s.identifier_scheme,
-         s.identifier_id, s.coh_number)
+         s.identifier_id, s.coh_number, _SOURCE)
         for a, s in suppliers],
         # REQ-CON-014: the company rules.
         computed={"name_key": name_key_sql("name"),
                   "postcode_key": postcode_key_sql("postcode")})
     return len(suppliers), sum(s.generated for _, s in suppliers)
-
-
-def _insert(con: duckdb.DuckDBPyConnection, table: str, types: dict[str, str],
-            rows: Sequence[tuple], computed: dict[str, str] | None = None) -> None:
-    """Insert the rows in batches, one list parameter per column.
-
-    `types` gives the columns of a row in order; `computed` maps further columns to
-    SQL expressions over them.
-    """
-    computed = computed or {}
-    values = ", ".join(f"unnest(?::{sql_type}[]) AS {column}"
-                       for column, sql_type in types.items())
-    statement = (
-        f"INSERT INTO {table} ({', '.join([*types, *computed])}) "
-        f"SELECT {', '.join([*types, *computed.values()])} FROM (SELECT {values})")
-    for start in range(0, len(rows), _BATCH):
-        columns = zip(*rows[start:start + _BATCH])
-        con.execute(statement, [list(column) for column in columns])
