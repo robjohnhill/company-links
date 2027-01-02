@@ -58,7 +58,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Done when: `load_tenders` follows design 4.5, with the database closed while fetching, batched inserts and one transaction; unit tests fake the fetch and cover the returned counts, the `load_runs` values, an empty result, re-loading, rollback on a write failure and an untouched Contracts Finder award of the same key; lint clean
   - Flags: complex
 
-- [ ] **T7: CLI: `load tenders`** `REQ-FTS-001` `REQ-FTS-002` `REQ-FTS-007` `REQ-FTS-008` `REQ-FTS-020` `REQ-FTS-021`
+- [x] **T7: CLI: `load tenders`** `REQ-FTS-001` `REQ-FTS-002` `REQ-FTS-007` `REQ-FTS-008` `REQ-FTS-020` `REQ-FTS-021`
   - Track: dev
   - Files: src/links/__main__.py, tests/test_cli_tenders.py
   - Depends on: none
