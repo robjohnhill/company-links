@@ -135,7 +135,7 @@ than one of T14 to T18. Reuse the steps already in `specs/steps/`. Follow design
   - Done when: both report scenarios and "The refresh script needs two dates" are runnable; the steps for the edited scenarios of features 002 ("have source") and 003 ("with the source", "source ... in the last column", CSV header ending `source`) exist
   - Note: the `@manual` scenarios (REQ-FTS-030, REQ-NFR-007) need no step definitions; they are run with the T10 and T12 scripts
 
-- [ ] **T18: Real-data scenario steps** `REQ-FTS-001` `REQ-FTS-003` `REQ-FTS-009` `REQ-FTS-012` `REQ-FTS-016` `REQ-FTS-019` `REQ-FTS-020` `REQ-FTS-021` `REQ-FTS-022`
+- [x] **T18: Real-data scenario steps** `REQ-FTS-001` `REQ-FTS-003` `REQ-FTS-009` `REQ-FTS-012` `REQ-FTS-016` `REQ-FTS-019` `REQ-FTS-020` `REQ-FTS-021` `REQ-FTS-022`
   - Track: test
   - Files: specs/steps/tenders_realdata_steps.py
   - Depends on: T13
