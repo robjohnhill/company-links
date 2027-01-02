@@ -238,7 +238,9 @@ def one_link_per_supplier(context):
     suppliers = support.query(context, sql.format("contract_suppliers"))
     links = support.query(context, sql.format("supplier_company_links"))
     assert suppliers, '"contract_suppliers" is empty'
-    assert links == suppliers, f"links {links}, suppliers {suppliers}"
+    # Counts only: the @realdata scenarios use this step too.
+    assert links == suppliers, (
+        f"{len(links)} links and {len(suppliers)} suppliers, not one link for each supplier")
 
 
 @then('"supplier_company_links" has {count:d} rows, all with companies_snapshot_date '
