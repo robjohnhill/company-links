@@ -15,7 +15,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
 
 ## Dev track
 
-- [ ] **T1: Schema, shared insert and source on Contracts Finder loads** `REQ-FTS-019` `REQ-FTS-025` `REQ-FTS-034` `REQ-CH-001` `REQ-CON-001` `REQ-CON-010` `REQ-CH-*`
+- [x] **T1: Schema, shared insert and source on Contracts Finder loads** `REQ-FTS-019` `REQ-FTS-025` `REQ-FTS-034` `REQ-CH-001` `REQ-CON-001` `REQ-CON-010` `REQ-CH-*`
   - Track: dev
   - Files: src/links/db.py, src/links/contracts/load.py, tests/test_db.py, tests/test_contracts_load.py
   - Depends on: none

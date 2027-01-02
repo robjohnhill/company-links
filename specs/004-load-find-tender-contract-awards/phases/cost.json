@@ -19,7 +19,42 @@
       "run": "planner:P3",
       "usd": 0.7412,
       "at": "2027-01-02T02:10:30Z"
+    },
+    {
+      "run": "developer:P4P5 T10",
+      "usd": 0.1839,
+      "at": "2027-01-02T02:11:54Z"
+    },
+    {
+      "run": "developer:P4P5 T7",
+      "usd": 0.3298,
+      "at": "2027-01-02T02:12:11Z"
+    },
+    {
+      "run": "developer:P4P5 T3",
+      "usd": 0.4553,
+      "at": "2027-01-02T02:13:05Z"
+    },
+    {
+      "run": "developer:P4P5 T4",
+      "usd": 0.8394,
+      "at": "2027-01-02T02:13:12Z"
+    },
+    {
+      "run": "developer:P4P5 T1",
+      "usd": 0.5591,
+      "at": "2027-01-02T02:14:02Z"
+    },
+    {
+      "run": "developer:P4P5 T2",
+      "usd": 0.8728,
+      "at": "2027-01-02T02:16:10Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T13",
+      "usd": 0.844,
+      "at": "2027-01-02T02:19:16Z"
     }
   ],
-  "total_usd": 3.0524
+  "total_usd": 7.1367
 }
