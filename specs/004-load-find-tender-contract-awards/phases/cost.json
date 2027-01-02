@@ -9,7 +9,12 @@
       "run": "analyst:GATE1",
       "usd": 0.4459,
       "at": "2027-01-02T02:04:56Z"
+    },
+    {
+      "run": "architect:P2",
+      "usd": 0.9653,
+      "at": "2027-01-02T02:08:30Z"
     }
   ],
-  "total_usd": 1.3459
+  "total_usd": 2.3112
 }

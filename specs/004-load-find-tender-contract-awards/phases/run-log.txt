@@ -7,3 +7,5 @@
 - 2027-01-02T02:04:56+00:00 GATE1: analyst ok cost 0.45
 - 2027-01-02T02:05:09+00:00 next: P2
 - 2027-01-02T02:05:09+00:00 P1 Requirements spec: PASS
+- 2027-01-02T02:05:09+00:00 P2: start architect, cap 20.00
+- 2027-01-02T02:08:30+00:00 P2: architect ok cost 0.97
