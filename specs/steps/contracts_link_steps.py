@@ -273,7 +273,7 @@ def no_line_starting(context, prefix):
 def no_detail_in_output(context):
     result = context.result
     assert result.returncode == 0, f"command exited {result.returncode}: {result.stderr}"
-    snapshot = {row[column] for row in contracts.fixture_companies()
+    snapshot = {row[column] for row in context.snapshot_rows
                 for column in ("CompanyName", "CompanyNumber", "RegAddress.PostCode")}
     contracts.assert_not_in_output(context, snapshot | contracts.release_values(context))
 
