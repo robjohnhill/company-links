@@ -1,9 +1,9 @@
 ---
 id: ADR-0007
 title: Contract awards from several sources share tables; exact republications are deleted
-status: draft
+status: approved
 owner:
-approved_by:
+approved_by: Robert Hill
 supersedes: ADR-0005
 date: 2027-01-02
 ---

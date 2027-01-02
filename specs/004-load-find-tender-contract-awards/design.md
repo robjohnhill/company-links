@@ -1,9 +1,9 @@
 ---
 id: 004-load-find-tender-contract-awards
 title: Load Find a Tender contract awards as a second contract source: Design
-status: draft
+status: approved
 owner:
-approved_by:
+approved_by: Robert Hill
 supersedes:
 ---
 
