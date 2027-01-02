@@ -67,10 +67,11 @@ class LoadContractsTests(unittest.TestCase):
         self.assertEqual(self.load(release(amount=Decimal("12500.50"))), (1, 1, 0))
         self.assertEqual(self.query("SELECT * FROM contracts"), [(
             "O1", "A1", "R1", datetime(2026, 12, 1, 9), "Invented cleaning",
-            "Invented Council", "active", date(2026, 11, 20), Decimal("12500.50"), "GBP")])
+            "Invented Council", "active", date(2026, 11, 20), Decimal("12500.50"), "GBP",
+            "Contracts Finder", None)])
         self.assertEqual(self.query("SELECT * FROM contract_suppliers"), [(
             "O1", "A1", "S1", "The Invented & S1 Limited", "zz11zz", "GB-COH", "1234",
-            "00001234", "INVENTED AND S1 LTD", "ZZ1 1ZZ")])
+            "00001234", "INVENTED AND S1 LTD", "ZZ1 1ZZ", "Contracts Finder")])
 
     # REQ-CON-010, REQ-CON-011: absent values, and amounts of different sizes
     def test_nulls_and_mixed_amounts(self):
@@ -84,14 +85,14 @@ class LoadContractsTests(unittest.TestCase):
             [(None,), (Decimal("9999999999999999.99"),), (Decimal("-0.01"),),
              (Decimal("1000.00"),)])
         self.assertEqual(self.query("SELECT * FROM contracts WHERE ocid = 'O0'"),
-                         [("O0", "A0") + (None,) * 8])
+                         [("O0", "A0") + (None,) * 8 + ("Contracts Finder", None)])
         self.assertEqual(
             self.query("SELECT * FROM contract_suppliers WHERE ocid = 'O0'"),
-            [("O0", "A0", "S") + (None,) * 7])
+            [("O0", "A0", "S") + (None,) * 7 + ("Contracts Finder",)])
 
     # REQ-CON-011, REQ-NFR-003: columns stay aligned over several batches
     def test_batches(self):
-        with mock.patch.object(load, "_BATCH", 2):
+        with mock.patch("links.db._BATCH", 2):
             result = self.load(*(release(f"O{n}", amount=n, suppliers=("S1", "S2"))
                                  for n in range(5)))
         self.assertEqual(result, (5, 10, 0))
@@ -203,6 +204,33 @@ class LoadContractsTests(unittest.TestCase):
             self.query("SELECT feed, suppliers_without_id FROM load_runs ORDER BY feed"),
             [("companies", 0), ("contracts", 0)])
 
+    # REQ-FTS-025, REQ-CON-001: the same key in another source is a different award
+    def test_find_a_tender_award_of_the_same_key_is_left_alone(self):
+        con = connect(self.path)
+        init_schema(con)
+        con.execute(
+            "INSERT INTO contracts (ocid, award_id, release_id, release_date, source) "
+            "VALUES ('O1', 'A1', 'R9', TIMESTAMP '2027-01-01 00:00:00', 'Find a Tender')")
+        con.execute("INSERT INTO contract_suppliers (ocid, award_id, supplier_id, source) "
+                    "VALUES ('O1', 'A1', 'F1', 'Find a Tender')")
+        con.close()
+
+        def tender_rows():
+            return [self.query(f"SELECT * FROM {table} WHERE source = 'Find a Tender'")
+                    for table in ("contracts", "contract_suppliers")]
+
+        before = tender_rows()
+        # The later-ranked Find a Tender release does not hold back this load.
+        self.assertEqual(self.load(release()), (1, 1, 0))
+        # A reload replaces only the Contracts Finder rows.
+        self.assertEqual(self.load(release()), (1, 1, 0))
+        self.assertEqual(tender_rows(), before)
+        for table in ("contracts", "contract_suppliers"):
+            with self.subTest(table=table):
+                self.assertEqual(self.query(
+                    f"SELECT source, count(*) FROM {table} GROUP BY ALL ORDER BY ALL"),
+                    [("Contracts Finder", 1), ("Find a Tender", 1)])
+
     # REQ-CON-008
     def test_fetch_failure_changes_nothing(self):
         self.load(release())
@@ -222,7 +250,7 @@ class LoadContractsTests(unittest.TestCase):
         self.load(release())
         before = self.dump()
         newer = release(when="2026-12-02T09:00:00Z", amount=200, suppliers=("S2",))
-        real_insert, real_rebuild = load._insert, load.rebuild_links
+        real_insert, real_rebuild = load.insert_rows, load.rebuild_links
 
         def fail_on_suppliers(con, table, *args, **kwargs):
             if table == "contract_suppliers":
@@ -234,7 +262,7 @@ class LoadContractsTests(unittest.TestCase):
             raise KeyboardInterrupt
 
         for name, fake, error in (
-            ("_insert", fail_on_suppliers, duckdb.Error),
+            ("insert_rows", fail_on_suppliers, duckdb.Error),
             ("rebuild_links", fail_after_linking, KeyboardInterrupt),
         ):
             with self.subTest(name):

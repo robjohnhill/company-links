@@ -1,10 +1,12 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import duckdb
 
-from links.db import connect, init_schema
+from links import db
+from links.db import connect, init_schema, insert_rows, sourced
 
 DISQUALIFICATION_TABLES = ("officers", "disqualified_officers", "disqualifications",
                            "permissions_to_act", "disqualification_matches")
@@ -42,7 +44,8 @@ class DbTests(unittest.TestCase):
             ("rows", "BIGINT"), ("rejected_rows", "BIGINT"),
             ("repaired_rows", "BIGINT"),
             ("started_at", "TIMESTAMP"), ("finished_at", "TIMESTAMP"),
-            ("suppliers_without_id", "BIGINT")])
+            ("suppliers_without_id", "BIGINT"), ("unsuccessful_awards", "BIGINT"),
+            ("republished_awards", "BIGINT")])
 
     # REQ-CON-001
     def test_contract_tables(self):
@@ -52,17 +55,18 @@ class DbTests(unittest.TestCase):
             ("ocid", "VARCHAR"), ("award_id", "VARCHAR"), ("release_id", "VARCHAR"),
             ("release_date", "TIMESTAMP"), ("title", "VARCHAR"),
             ("buyer_name", "VARCHAR"), ("status", "VARCHAR"), ("award_date", "DATE"),
-            ("value_amount", "DECIMAL(18,2)"), ("value_currency", "VARCHAR")])
+            ("value_amount", "DECIMAL(18,2)"), ("value_currency", "VARCHAR"),
+            ("source", "VARCHAR"), ("related_lots", "VARCHAR")])
         self.assertEqual(self.columns(con, "contract_suppliers"), [
             (name, "VARCHAR") for name in (
                 "ocid", "award_id", "supplier_id", "name", "postcode",
                 "identifier_scheme", "identifier_id", "coh_number", "name_key",
-                "postcode_key")])
+                "postcode_key", "source")])
         self.assertEqual(self.columns(con, "supplier_company_links"), [
             ("ocid", "VARCHAR"), ("award_id", "VARCHAR"), ("supplier_id", "VARCHAR"),
             ("company_number", "VARCHAR"), ("method", "VARCHAR"),
             ("confidence", "DOUBLE"), ("unmatched_reason", "VARCHAR"),
-            ("companies_snapshot_date", "DATE")])
+            ("companies_snapshot_date", "DATE"), ("source", "VARCHAR")])
 
     # REQ-DISQ-001
     def test_disqualification_tables(self):
@@ -112,7 +116,9 @@ class DbTests(unittest.TestCase):
         for table in ("contracts", "contract_suppliers", "supplier_company_links",
                       *DISQUALIFICATION_TABLES):
             con.execute(f"DROP TABLE {table}")
-        con.execute("ALTER TABLE load_runs DROP COLUMN suppliers_without_id")
+        for column in ("republished_awards", "unsuccessful_awards",
+                       "suppliers_without_id"):
+            con.execute(f"ALTER TABLE load_runs DROP COLUMN {column}")
         con.execute("INSERT INTO companies (company_number) VALUES ('TS000001')")
         con.execute('INSERT INTO load_runs (feed, "rows") VALUES (\'companies\', 1)')
         return con
@@ -139,6 +145,66 @@ class DbTests(unittest.TestCase):
                       "supplier_company_links", *DISQUALIFICATION_TABLES):
             with self.subTest(table=table):
                 self.assertEqual(self.columns(upgraded, table), self.columns(new, table))
+
+    def pre_source_schema(self):
+        """A database as feature 003 left it: no source, lots or new run counts."""
+        con = self.open()
+        init_schema(con)
+        for table, column in (
+                ("contracts", "related_lots"), ("contracts", "source"),
+                ("contract_suppliers", "source"), ("supplier_company_links", "source"),
+                ("load_runs", "republished_awards"),
+                ("load_runs", "unsuccessful_awards")):
+            con.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+        for table in ("contracts", "contract_suppliers", "supplier_company_links"):
+            con.execute(f"INSERT INTO {table} (ocid, award_id) VALUES ('O1', 'A1')")
+        con.execute("INSERT INTO load_runs (feed) VALUES ('contracts')")
+        return con
+
+    # REQ-FTS-025, REQ-FTS-019, REQ-FTS-034
+    def test_upgrade_adds_source_and_keeps_rows(self):
+        con = self.pre_source_schema()
+        init_schema(con)
+        init_schema(con)
+        for table in ("contracts", "contract_suppliers", "supplier_company_links"):
+            with self.subTest(table=table):
+                self.assertEqual(
+                    con.execute(f"SELECT ocid, award_id, source FROM {table}").fetchall(),
+                    [("O1", "A1", "Contracts Finder")])
+        self.assertEqual(con.execute("SELECT related_lots FROM contracts").fetchall(),
+                         [(None,)])
+        self.assertEqual(con.execute(
+            "SELECT feed, unsuccessful_awards, republished_awards FROM load_runs"
+        ).fetchall(), [("contracts", 0, 0)])
+        new = self.open(self.dir / "new.duckdb")
+        init_schema(new)
+        for table in ("load_runs", "contracts", "contract_suppliers",
+                      "supplier_company_links"):
+            with self.subTest(table=table):
+                self.assertEqual(self.columns(con, table), self.columns(new, table))
+
+    # REQ-FTS-025: `sourced` reads both schemas and changes neither
+    def test_sourced(self):
+        con = self.pre_source_schema()
+        before = self.columns(con, "contracts")
+        query = f"SELECT ocid, source FROM {sourced(con, 'contracts')} AS c"
+        self.assertEqual(con.execute(query).fetchall(), [("O1", "Contracts Finder")])
+        self.assertEqual(self.columns(con, "contracts"), before)
+        init_schema(con)
+        self.assertEqual(sourced(con, "contracts"), "contracts")
+
+    # REQ-CON-010: rows stay aligned over batches, with computed columns
+    def test_insert_rows(self):
+        con = self.open()
+        init_schema(con)
+        with mock.patch.object(db, "_BATCH", 2):
+            insert_rows(con, "contracts", {"ocid": "VARCHAR", "award_id": "VARCHAR"},
+                        [(f"O{n}", f"A{n}") for n in range(5)],
+                        computed={"title": "ocid || award_id"})
+        insert_rows(con, "contracts", {"ocid": "VARCHAR"}, [])
+        self.assertEqual(
+            con.execute("SELECT ocid, award_id, title FROM contracts ORDER BY ocid")
+            .fetchall(), [(f"O{n}", f"A{n}", f"O{n}A{n}") for n in range(5)])
 
     # REQ-CH-002
     def test_repeated_init_keeps_rows(self):
