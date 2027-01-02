@@ -116,7 +116,7 @@ than one of T14 to T18. Reuse the steps already in `specs/steps/`. Follow design
   - Depends on: T13
   - Done when: "All pages are loaded into the shared tables with their source" and the scenarios from "An award's value and date come from its contracts" to "An empty result is a successful load" are runnable
 
-- [ ] **T15: Release rank and republication steps** `REQ-FTS-009` `REQ-FTS-010` `REQ-FTS-011` `REQ-FTS-019` `REQ-FTS-020` `REQ-FTS-022` `REQ-FTS-032` `REQ-FTS-033` `REQ-FTS-034`
+- [x] **T15: Release rank and republication steps** `REQ-FTS-009` `REQ-FTS-010` `REQ-FTS-011` `REQ-FTS-019` `REQ-FTS-020` `REQ-FTS-022` `REQ-FTS-032` `REQ-FTS-033` `REQ-FTS-034`
   - Track: test
   - Files: specs/steps/tenders_merge_steps.py
   - Depends on: T13
