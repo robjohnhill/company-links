@@ -66,3 +66,5 @@
 - 2027-01-02T03:13:15+00:00 P7: test-reviewer ok cost 2.43
 - 2027-01-02T03:13:15+00:00 P6: start developer, cap 4.85
 - 2027-01-02T03:13:41+00:00 P6: developer ok cost 0.10
+- 2027-01-02T03:13:41+00:00 P7: start test-engineer, cap 4.75
+- 2027-01-02T03:19:05+00:00 P7: test-engineer ok cost 0.19
