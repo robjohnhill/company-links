@@ -128,7 +128,7 @@ than one of T14 to T18. Reuse the steps already in `specs/steps/`. Follow design
   - Depends on: T13
   - Done when: the scenarios from "A tenders load keeps Contracts Finder awards" to "Stats count each source separately" are runnable; the earlier database is built with the DDL of commit `ef42979` (design 4.9)
 
-- [ ] **T17: Report, refresh script and earlier features' steps** `REQ-FTS-029` `REQ-FTS-030` `REQ-FTS-031` `REQ-FTS-035` `REQ-NFR-007` `REQ-CON-010` `REQ-DISQ-038` `REQ-DISQ-039`
+- [x] **T17: Report, refresh script and earlier features' steps** `REQ-FTS-029` `REQ-FTS-030` `REQ-FTS-031` `REQ-FTS-035` `REQ-NFR-007` `REQ-CON-010` `REQ-DISQ-038` `REQ-DISQ-039`
   - Track: test
   - Files: specs/steps/tenders_report_steps.py, specs/steps/disqualified_report_steps.py, specs/steps/contracts_storage_steps.py
   - Depends on: T13
