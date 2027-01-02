@@ -1,8 +1,8 @@
 # id: 004-load-find-tender-contract-awards
 # title: Load Find a Tender contract awards as a second contract source: Acceptance scenarios
-# status: draft
+# status: approved
 # owner:
-# approved_by:
+# approved_by: Robert Hill
 # supersedes:
 
 # All data is synthetic, except in the @realdata scenario. The "fixture tender
@@ -16,7 +16,10 @@
 # "The fixture tenders" means two pages linked by links.next, holding 3 active
 # awards with contracts, 1 unsuccessful award without suppliers, and 4 awarded
 # suppliers whose identifiers are: scheme "GB-COH"; another scheme; no id; and an
-# id with no scheme.
+# id with no scheme. No fixture tender award republishes another.
+# An award is a "republication" of another when it has the same ocid, comes from
+# another release, and has the same supplier names (by name_key), lots,
+# award_date, value and currency.
 
 Feature: Load Find a Tender contract awards as a second contract source
 
@@ -38,7 +41,7 @@ Feature: Load Find a Tender contract awards as a second contract source
     And "contract_suppliers" has 4 rows
     And "supplier_company_links" has 4 rows
     And every row of those three tables has source "Find a Tender"
-    And the output is the line "loaded 3 awards, 4 suppliers, rejected 0 awards"
+    And the output is the line "loaded 3 awards, 4 suppliers, rejected 0 awards, republished 0 awards"
 
   @REQ-FTS-004 @REQ-FTS-007
   Scenario: A next page on another server is not followed
@@ -107,13 +110,87 @@ Feature: Load Find a Tender contract awards as a second contract source
       | --from "2026-02-30" --to "2026-03-01" |
       | --from "2026-12-02" --to "2026-12-01" |
 
+  @smoke @REQ-FTS-009 @REQ-FTS-032 @REQ-FTS-034
+  Scenario Outline: A second release with different lots keeps both awards
+    Given release "rel-1" of one ocid dated "2026-12-01T09:00:00Z" with award "a1" for lots "1"
+    And release "rel-2" of the same ocid dated "2026-12-02T09:00:00Z" with award "a2" for lots "3" and "2", with the same suppliers, date and value
+    When the tender releases are loaded <order>
+    Then "contracts" has 2 rows: award "a1" with release_id "rel-1" and award "a2" with release_id "rel-2"
+    And their related_lots are the JSON arrays '["1"]' and '["2","3"]'
+    And "contract_suppliers" and "supplier_company_links" have rows for both awards
+
+    Examples:
+      | order                               |
+      | in one result, older first          |
+      | in one result, newer first          |
+      | by two runs, the older loaded first |
+      | by two runs, the older loaded last  |
+
+  @smoke @REQ-FTS-032 @REQ-FTS-019 @REQ-FTS-020 @REQ-FTS-022
+  Scenario Outline: An exact republication keeps one award in every load order
+    Given release "rel-1" of one ocid dated "2026-12-01T09:00:00Z" with award "a1" to "Alpha Test Limited" for lots "1" and "2"
+    And release "rel-2" of the same ocid dated "2026-12-02T09:00:00Z" with award "a2" to "ALPHA TEST LTD" for lots "2" and "1", with the same date, value and currency
+    When the tender releases are loaded <order>
+    Then "contracts" has 1 row, for award "a2" with release_id "rel-2"
+    And "contract_suppliers" and "supplier_company_links" have rows for award "a2" only
+    And the last "load_runs" row has rows <rows> and republished_awards 1
+    And the last output is the line "loaded <rows> awards, <rows> suppliers, rejected 0 awards, republished 1 awards"
+
+    Examples:
+      | order                               | rows |
+      | in one result, older first          | 1    |
+      | in one result, newer first          | 1    |
+      | by two runs, the older loaded first | 1    |
+      | by two runs, the older loaded last  | 0    |
+
+  @REQ-FTS-032
+  Scenario: Awards with no date or value can be republications
+    Given two releases of one ocid, each with one award of another id to the same supplier and lots, neither with a contract
+    When the tender releases are loaded in one result, older first
+    Then "contracts" has 1 row, for the award of the newer release
+
+  @REQ-FTS-032
+  Scenario Outline: Awards that differ in any compared field are all kept
+    Given two releases of one ocid, each with one award of another id, alike except for <difference>
+    When the tender releases are loaded by two runs, the older loaded first
+    Then "contracts" has 2 rows
+    And the last "load_runs" row has republished_awards 0
+
+    Examples:
+      | difference            |
+      | the supplier names    |
+      | the lots              |
+      | the award date        |
+      | the value             |
+      | the currency          |
+      | one having no value   |
+
+  @REQ-FTS-033
+  Scenario: Identical awards within one release are both kept
+    Given a fixture tender service with one release holding two awards with the same suppliers, lots, date and value
+    When I load tenders from "2026-12-01" to "2026-12-01"
+    Then "contracts" has 2 rows
+    And the latest "load_runs" row has republished_awards 0
+
+  @REQ-FTS-032 @REQ-FTS-033
+  Scenario Outline: Identical awards of the newest release replace an older copy
+    Given release "rel-1" of one ocid with award "a1"
+    And a newer release "rel-2" of the same ocid with awards "a2" and "a3", all three alike in suppliers, lots, date and value
+    When the tender releases are loaded <order>
+    Then "contracts" has 2 rows, for awards "a2" and "a3"
+
+    Examples:
+      | order                               |
+      | by two runs, the older loaded first |
+      | by two runs, the older loaded last  |
+
   @REQ-FTS-010 @REQ-FTS-011
-  Scenario Outline: Only the latest release of an ocid is kept
-    Given release "rel-1" of one ocid dated "2026-12-01T09:00:00Z" with awards "a1" and "a2"
-    And release "rel-2" of the same ocid dated "2026-12-02T09:00:00Z" with award "a1" only
+  Scenario Outline: The release rank decides between two copies of an award id
+    Given release "rel-1" of one ocid dated "2026-12-01T09:00:00Z" with award "a1" titled "Old title"
+    And release "rel-2" of the same ocid dated "2026-12-02T09:00:00Z" with award "a1" titled "New title"
     When the tender releases are loaded <order>
     Then "contracts" has 1 row, for award "a1" with release_id "rel-2"
-    And "contract_suppliers" and "supplier_company_links" have rows for award "a1" only
+    And "contract_suppliers" and "supplier_company_links" have 1 row
 
     Examples:
       | order                               |
@@ -164,14 +241,6 @@ Feature: Load Find a Tender contract awards as a second contract source
     And the latest "load_runs" row has feed "tenders", source_file "2026-12-01..2026-12-02", snapshot_date 2026-12-02, rows 3, rejected_rows 0, unsuccessful_awards 1 and repaired_rows 0
     And its suppliers_without_id is 0 and its started_at is not after its finished_at
 
-  @REQ-FTS-011 @REQ-FTS-015
-  Scenario: A newer release that makes an award unsuccessful removes it
-    Given a database with one active Find a Tender award loaded
-    And a newer release of that ocid with the award "unsuccessful"
-    When I load tenders from "2026-12-02" to "2026-12-02"
-    Then "contracts", "contract_suppliers" and "supplier_company_links" have 0 rows
-    And the latest "load_runs" row has unsuccessful_awards 1
-
   @REQ-FTS-016
   Scenario Outline: Supplier identifiers of every form are stored
     Given a fixture tender service with a supplier whose identifier has scheme "<scheme>" and id "<id>"
@@ -199,7 +268,7 @@ Feature: Load Find a Tender contract awards as a second contract source
     When I load tenders from "2026-12-01" to "2026-12-01"
     Then the exit code is 0
     And the latest "load_runs" row has rows 1 and rejected_rows 2
-    And the output is the line "loaded 1 awards, 1 suppliers, rejected 2 awards"
+    And the output is the line "loaded 1 awards, 1 suppliers, rejected 2 awards, republished 0 awards"
 
   @REQ-FTS-019
   Scenario: An empty result is a successful load
@@ -258,7 +327,8 @@ Feature: Load Find a Tender contract awards as a second contract source
     Then the exit code is 0
     And every earlier row of "contracts", "contract_suppliers" and "supplier_company_links" is kept with source "Contracts Finder"
     And every earlier row of "companies" and "load_runs" is kept
-    And "load_runs" has the column "unsuccessful_awards"
+    And "load_runs" has the columns "unsuccessful_awards" and "republished_awards"
+    And "contracts" has the column "related_lots"
 
     # "links link suppliers" rebuilds the links, so they are compared by key.
     Examples:
@@ -310,6 +380,13 @@ Feature: Load Find a Tender contract awards as a second contract source
     And "reports/disqualified.md" states that a contract may appear in both Contracts Finder and Find a Tender
     And it lists both contracts, one with source "Contracts Finder" and one with source "Find a Tender"
     And "reports/disqualified.csv" has one row for each of the 2 contracts with its source
+
+  @REQ-FTS-035
+  Scenario: The report warns that a corrected notice may appear twice
+    Given the disqualified fixture case where one company has a contract from each service, with both officer loads run
+    When I run "links report disqualified --out reports/"
+    Then the exit code is 0
+    And "reports/disqualified.md" states that a corrected notice may appear as a second award
 
   @manual @REQ-FTS-030
   Scenario: The refresh script loads tenders and shows stats

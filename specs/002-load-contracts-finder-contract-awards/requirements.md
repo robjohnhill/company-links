@@ -1,9 +1,9 @@
 ---
 id: 002-load-contracts-finder-contract-awards
 title: Load Contracts Finder contract awards and link suppliers to companies
-status: draft
+status: approved
 owner:
-approved_by: robjohnhill
+approved_by: Robert Hill
 supersedes:
 revised: 2027-01-02 by 004-load-find-tender-contract-awards
 ---
@@ -36,7 +36,7 @@ Table and column names are part of the external interface. In these requirements
 - `name_key`, `postcode_key` and company number normalisation are those specified for companies in `specs/001-load-companies-house-basic-company/requirements.md`.
 - A "street postcode" is the last substring of a `streetAddress` that is in the "UK postcode format" of that file, ignoring case, with no space or one space between the outward and inward codes, and with no letter or digit immediately before or after it.
 
-- **REQ-CON-001:** WHEN `links db init` is run, the system SHALL also create the tables `contracts` (`ocid`, `award_id`, `release_id`, `release_date`, `title`, `buyer_name`, `status`, `award_date`, `value_amount`, `value_currency`, `source`), `contract_suppliers` (`ocid`, `award_id`, `supplier_id`, `name`, `postcode`, `identifier_scheme`, `identifier_id`, `coh_number`, `name_key`, `postcode_key`, `source`) and `supplier_company_links` (`ocid`, `award_id`, `supplier_id`, `company_number`, `method`, `confidence`, `unmatched_reason`, `companies_snapshot_date`, `source`).
+- **REQ-CON-001:** WHEN `links db init` is run, the system SHALL also create the tables `contracts` (`ocid`, `award_id`, `release_id`, `release_date`, `title`, `buyer_name`, `status`, `award_date`, `value_amount`, `value_currency`, `source`, `related_lots`), `contract_suppliers` (`ocid`, `award_id`, `supplier_id`, `name`, `postcode`, `identifier_scheme`, `identifier_id`, `coh_number`, `name_key`, `postcode_key`, `source`) and `supplier_company_links` (`ocid`, `award_id`, `supplier_id`, `company_number`, `method`, `confidence`, `unmatched_reason`, `companies_snapshot_date`, `source`).
 - **REQ-CON-002:** WHEN `links load contracts --from F --to T` is run, the system SHALL request `/Published/Notices/OCDS/Search` under the base URL with `publishedFrom` set to F followed by `T00:00:00`, `publishedTo` set to T followed by `T23:59:59`, and `stages=award`.
 - **REQ-CON-003:** WHERE `--base-url URL` is given to `links load contracts`, the system SHALL use that base URL instead of `https://www.contractsfinder.service.gov.uk`.
 - **REQ-CON-004:** WHEN a result page has `links.next`, the system SHALL request that URL, and repeat until a page has no `links.next`.

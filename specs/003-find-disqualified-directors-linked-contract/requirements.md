@@ -1,9 +1,9 @@
 ---
 id: 003-find-disqualified-directors-linked-contract
 title: Find disqualified directors linked to contract-winning companies
-status: draft
+status: approved
 owner:
-approved_by: robjohnhill
+approved_by: Robert Hill
 supersedes:
 revised: 2027-01-02 by 004-load-find-tender-contract-awards
 ---

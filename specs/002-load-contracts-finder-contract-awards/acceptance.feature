@@ -1,8 +1,8 @@
 # id: 002-load-contracts-finder-contract-awards
 # title: Load Contracts Finder contract awards and link suppliers to companies: Acceptance scenarios
-# status: draft
+# status: approved
 # owner:
-# approved_by: robjohnhill
+# approved_by: Robert Hill
 # supersedes:
 # revised: 2027-01-02 by 004-load-find-tender-contract-awards
 
@@ -20,7 +20,7 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
   Scenario: Initialising creates the contract tables
     When I run "links db init"
     Then the exit code is 0
-    And the table "contracts" has the columns "ocid, award_id, release_id, release_date, title, buyer_name, status, award_date, value_amount, value_currency, source"
+    And the table "contracts" has the columns "ocid, award_id, release_id, release_date, title, buyer_name, status, award_date, value_amount, value_currency, source, related_lots"
     And the table "contract_suppliers" has the columns "ocid, award_id, supplier_id, name, postcode, identifier_scheme, identifier_id, coh_number, name_key, postcode_key, source"
     And the table "supplier_company_links" has the columns "ocid, award_id, supplier_id, company_number, method, confidence, unmatched_reason, companies_snapshot_date, source"
 

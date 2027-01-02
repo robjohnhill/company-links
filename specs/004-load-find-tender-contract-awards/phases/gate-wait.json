@@ -1,0 +1,18 @@
+{
+  "gate": 1,
+  "approved": false,
+  "reasons": [
+    "human approval required (autopilot off)"
+  ],
+  "questions": [],
+  "files": [
+    "specs/004-load-find-tender-contract-awards/requirements.md",
+    "specs/004-load-find-tender-contract-awards/acceptance.feature",
+    "specs/001-load-companies-house-basic-company/requirements.md",
+    "specs/001-load-companies-house-basic-company/acceptance.feature",
+    "specs/002-load-contracts-finder-contract-awards/requirements.md",
+    "specs/002-load-contracts-finder-contract-awards/acceptance.feature",
+    "specs/003-find-disqualified-directors-linked-contract/requirements.md",
+    "specs/003-find-disqualified-directors-linked-contract/acceptance.feature"
+  ]
+}

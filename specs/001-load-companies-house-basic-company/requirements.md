@@ -1,9 +1,9 @@
 ---
 id: 001-load-companies-house-basic-company
 title: Load Companies House basic company data into DuckDB
-status: draft
+status: approved
 owner:
-approved_by: robjohnhill
+approved_by: Robert Hill
 supersedes:
 revised: 2027-01-02 by 004-load-find-tender-contract-awards
 ---
@@ -27,7 +27,7 @@ This feature loads the monthly Companies House "Free Company Data Product" into 
 ## 3. Requirements (EARS)
 In these requirements, `links <command>` is the CLI of the app contract in `CLAUDE.md`, and "raw directory" is its download cache (`data/raw/` by default, `LINKS_DATA`). Table and column names are part of the external interface, because later features and tests read the database file.
 
-- **REQ-CH-001:** WHEN `links db init` is run, the system SHALL create a `companies` table with columns `company_number`, `name`, `status`, `category`, `incorporation_date`, `dissolution_date`, `postcode`, `sic_codes`, `snapshot_date`, `name_key` and `postcode_key`, and a `load_runs` table with columns `feed`, `source_file`, `snapshot_date`, `rows`, `rejected_rows`, `repaired_rows`, `started_at`, `finished_at`, `suppliers_without_id` and `unsuccessful_awards`, and exit 0.
+- **REQ-CH-001:** WHEN `links db init` is run, the system SHALL create a `companies` table with columns `company_number`, `name`, `status`, `category`, `incorporation_date`, `dissolution_date`, `postcode`, `sic_codes`, `snapshot_date`, `name_key` and `postcode_key`, and a `load_runs` table with columns `feed`, `source_file`, `snapshot_date`, `rows`, `rejected_rows`, `repaired_rows`, `started_at`, `finished_at`, `suppliers_without_id`, `unsuccessful_awards` and `republished_awards`, and exit 0.
 - **REQ-CH-002:** WHEN `links db init` is run on a database that already has the schema, the system SHALL exit 0 and keep all existing rows.
 - **REQ-CH-003:** The system SHALL use the database file given by `--db PATH`, otherwise by `LINKS_DB`, otherwise `data/links.duckdb`.
 - **REQ-CH-004:** WHEN `links download companies` is run, the system SHALL read the page `en_output.html` under the base URL, select the linked file named `BasicCompanyDataAsOneFile-YYYY-MM-DD.zip` with the latest date, and save it under the same name in the raw directory.

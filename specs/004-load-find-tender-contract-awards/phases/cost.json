@@ -4,7 +4,12 @@
       "run": "analyst:P1",
       "usd": 0.9,
       "at": "2027-01-02T02:01:50Z"
+    },
+    {
+      "run": "analyst:GATE1",
+      "usd": 0.4459,
+      "at": "2027-01-02T02:04:56Z"
     }
   ],
-  "total_usd": 0.9
+  "total_usd": 1.3459
 }
