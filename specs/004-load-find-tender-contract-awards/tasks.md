@@ -110,7 +110,7 @@ than one of T14 to T18. Reuse the steps already in `specs/steps/`. Follow design
   - Done when: the fixture service, builders and "the fixture tenders" of design 4.9 exist, with the shared `load tenders` steps; the scenarios from "The date range is requested from the given base URL" to "Bad dates are refused before any request" (except "All pages are loaded") and "Load output carries counts only" are runnable; the contracts scenarios still pass
   - Note: existing request steps (first request, pages, overlap, gaps) serve both services; do not duplicate them
 
-- [ ] **T14: Stored awards and suppliers steps** `REQ-FTS-003` `REQ-FTS-009` `REQ-FTS-012` `REQ-FTS-013` `REQ-FTS-014` `REQ-FTS-015` `REQ-FTS-016` `REQ-FTS-017` `REQ-FTS-018` `REQ-FTS-019` `REQ-FTS-020`
+- [x] **T14: Stored awards and suppliers steps** `REQ-FTS-003` `REQ-FTS-009` `REQ-FTS-012` `REQ-FTS-013` `REQ-FTS-014` `REQ-FTS-015` `REQ-FTS-016` `REQ-FTS-017` `REQ-FTS-018` `REQ-FTS-019` `REQ-FTS-020`
   - Track: test
   - Files: specs/steps/tenders_storage_steps.py
   - Depends on: T13
