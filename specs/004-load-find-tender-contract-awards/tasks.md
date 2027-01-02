@@ -36,7 +36,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: `parse_release` follows design 4.3, reusing the now public helpers of `contracts/parse.py`, with no I/O; `Award` has the last field `related_lots`; unit tests cover the "Parsing" row of design 4.11 and show that no `contactPoint` or `streetAddress` value survives; `tests/test_contracts_parse.py` passes unchanged; lint clean
 
-- [ ] **T4: Merge plan: rank, unsuccessful and republications** `REQ-FTS-010` `REQ-FTS-011` `REQ-FTS-015` `REQ-FTS-019` `REQ-FTS-032` `REQ-FTS-033`
+- [x] **T4: Merge plan: rank, unsuccessful and republications** `REQ-FTS-010` `REQ-FTS-011` `REQ-FTS-015` `REQ-FTS-019` `REQ-FTS-032` `REQ-FTS-033`
   - Track: dev
   - Files: src/links/tenders/merge.py, tests/test_tenders_merge.py
   - Depends on: none
