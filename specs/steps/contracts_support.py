@@ -55,9 +55,11 @@ class SearchService:
     requested with ?cursor=n and every page but the last links to the next.
     Replies in `script` are used up first, one per request, whatever the page;
     `always`, if set, answers every request after that. `requests` is the log.
+    `path` is the one path served (tenders_support.py serves another one).
     """
 
-    def __init__(self, pages=((),), *, script=(), always=None):
+    def __init__(self, pages=((),), *, script=(), always=None, path=SEARCH_PATH):
+        self.path = path
         self.pages = [page if isinstance(page, Reply) else Reply(page) for page in pages]
         self.script = list(script)
         self._scripted = list(script)
@@ -79,7 +81,7 @@ class SearchService:
         threading.Thread(target=self._server.serve_forever, args=(0.05,), daemon=True).start()
 
     def page_url(self, page):
-        return f"{self.url}{SEARCH_PATH}?cursor={page}"
+        return f"{self.url}{self.path}?cursor={page}"
 
     def releases(self):
         """Every release this service holds, served or not."""
@@ -96,7 +98,7 @@ class SearchService:
             self.requests.append(request)
             reply = self.script.pop(0) if self.script else self.always
         if reply is None:
-            if request.path != SEARCH_PATH or not 1 <= request.page <= len(self.pages):
+            if request.path != self.path or not 1 <= request.page <= len(self.pages):
                 reply = Reply(status=404, body=b"no such page")
             else:
                 reply = self.pages[request.page - 1]
@@ -143,6 +145,41 @@ def load_contracts(context, date_from, date_to):
     context.loaded_range = (date_from, date_to)
     return support.run(context, "load", "contracts", "--from", date_from, "--to", date_to,
                        "--base-url", context.service.url)
+
+
+# Failures, shared by both services' request scenarios
+
+FAILURES = {
+    "HTTP 429 twice": (2, 429, {}),
+    "HTTP 503 once": (1, 503, {}),
+    'HTTP 429 with "Retry-After: 3" once': (1, 429, {"Retry-After": "3"}),
+}
+
+
+def failure_script(failures):
+    """The scripted replies of one of FAILURES."""
+    times, status, headers = FAILURES[failures]
+    return [Reply(status=status, headers=headers) for _ in range(times)]
+
+
+def bad_page(bad, problem):
+    """A page holding `bad` with this problem; its content must not reach the output."""
+    replies = {
+        "returns HTTP 404": dict(status=404, body=json.dumps(bad).encode("utf-8")),
+        "is not JSON": dict(body=f"<html>{json.dumps(bad)}</html>".encode("utf-8")),
+        "has no releases array": dict(body=json.dumps({"notices": [bad]}).encode("utf-8")),
+        "closes the connection halfway": dict(cut=True),
+    }
+    return Reply([bad], **replies[problem])
+
+
+LOADED_TABLES = ("contracts", "contract_suppliers", "supplier_company_links", "load_runs")
+
+
+def loaded_tables(context):
+    """Every row of the tables a contracts or tenders load writes."""
+    return {table: support.query(context, f'SELECT * FROM "{table}" ORDER BY ALL')
+            for table in LOADED_TABLES}
 
 
 # Release builders (design 4.7, "Body shape"); a None argument leaves the key out
@@ -243,8 +280,9 @@ def load_fixture_awards(context):
 
 # Output checks
 
-IDENTIFYING_KEYS = {"ocid", "id", "title", "name", "postalCode", "streetAddress"}
-ALL_VALUE_KEYS = IDENTIFYING_KEYS | {"date", "amount"}
+IDENTIFYING_KEYS = {"ocid", "id", "title", "name", "postalCode", "streetAddress",
+                    "email", "telephone"}
+ALL_VALUE_KEYS = IDENTIFYING_KEYS | {"date", "dateSigned", "amount"}
 
 
 def release_values(context, keys=IDENTIFYING_KEYS):
