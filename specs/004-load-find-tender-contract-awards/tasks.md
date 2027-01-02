@@ -122,7 +122,7 @@ than one of T14 to T18. Reuse the steps already in `specs/steps/`. Follow design
   - Depends on: T13
   - Done when: the scenarios from "A second release with different lots keeps both awards" to "Loading the same range again does not duplicate rows" are runnable
 
-- [ ] **T16: Linking, migration and stats steps** `REQ-FTS-022` `REQ-FTS-023` `REQ-FTS-024` `REQ-FTS-025` `REQ-FTS-026` `REQ-FTS-027` `REQ-FTS-028`
+- [x] **T16: Linking, migration and stats steps** `REQ-FTS-022` `REQ-FTS-023` `REQ-FTS-024` `REQ-FTS-025` `REQ-FTS-026` `REQ-FTS-027` `REQ-FTS-028`
   - Track: test
   - Files: specs/steps/tenders_link_steps.py
   - Depends on: T13
