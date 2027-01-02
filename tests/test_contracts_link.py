@@ -198,6 +198,8 @@ class LinkTests(unittest.TestCase):
         self.supplier("S4", "GAMMA LTD", source=FTS, identifier="99999999")
         self.supplier("S5", source=FTS, identifier="99000003")
         self.supplier("S6", "", source=FTS, identifier="99000004")
+        # The owner of the number is also a supplier, so it is a candidate company.
+        self.supplier("S7", "ALPHA LTD", source=FTS, identifier="99000001")
         rebuild_links(self.con)
         self.assertEqual(self.links(), {
             "S1": ("ZZ000002", "name_postcode", 0.8, None),
@@ -205,7 +207,8 @@ class LinkTests(unittest.TestCase):
             "S3": (None, "unmatched", None, "no_match"),
             "S4": (None, "unmatched", None, "no_match"),
             "S5": (None, "unmatched", None, "no_name"),
-            "S6": (None, "unmatched", None, "no_name")})
+            "S6": (None, "unmatched", None, "no_name"),
+            "S7": ("99000001", "unlabelled_number", 0.9, None)})
 
     # REQ-FTS-023: not with a scheme, and never on a Contracts Finder row
     def test_unlabelled_rule_needs_find_a_tender_and_no_scheme(self):
