@@ -127,6 +127,14 @@ def contract_supplier_has_fields(context, name, postcode, scheme, number):
                   identifier_id=number)
 
 
+@then('the contract, its supplier and its link have source "{source:Quoted}"')
+def contract_supplier_and_link_source(context, source):
+    for table in ("contracts", "contract_suppliers", "supplier_company_links"):
+        actual = only_row(context, table, ("source",), "ocid = ? AND award_id = ?",
+                          context.contract_key)
+        assert_values(actual, source=source)
+
+
 # Fallbacks and missing fields
 
 @given('a fixture search service with a release that has no tender title, no buyer object and '

@@ -18,7 +18,7 @@ HEADER = (
     "disqualified_from,disqualified_until,disqualification_companies,permission_companies,"
     "permission_granted_on,permission_expires_on,permission_court,officers_fetched_on,"
     "disqualification_fetched_on,ocid,award_id,title,buyer_name,award_status,award_date,"
-    "value_amount,value_currency,link_method,link_confidence").split(",")
+    "value_amount,value_currency,link_method,link_confidence,source").split(",")
 OVERLAP = "appointment overlaps disqualification period: verify"
 NO_OVERLAP = "no overlap"
 PERMISSION_SECTION = "Permission to act granted"
@@ -189,13 +189,23 @@ def markdown_has_all_evidence(context):
 
     awards = _fixture_awards(context)
     assert len(awards) == 2, f"{len(awards)} fixture awards, expected 2"
-    contract_lines = [line for line in lines if line.startswith("- OCID: ")]
+    contract_lines = [line for line in lines if line.startswith("- Source: ")]
     wanted = [
-        f"- OCID: {a['ocid']}; Award ID: {a['award_id']}; Title: {a['title']}; "
+        f"- Source: Contracts Finder; OCID: {a['ocid']}; Award ID: {a['award_id']}; Title: {a['title']}; "
         f"Buyer: {a['buyer']}; Award status: active; Award date: {a['date']}; "
         f"Value: {a['value']} GBP; Link method: company_number; Link confidence: 1.0"
         for a in sorted(awards, key=lambda a: (a["ocid"], a["award_id"]))]
     assert contract_lines == wanted, f"contract lines {contract_lines}, expected {wanted}"
+
+
+@then('it shows each of the {count:d} contracts with the source "{source:Quoted}"')
+def contracts_show_source(context, count, source):
+    lines = _markdown(context).replace("`", "").splitlines()
+    contract_lines = [line for line in lines if "OCID: " in line]
+    assert len(contract_lines) == count, f"contract lines {contract_lines}, expected {count}"
+    wrong = [line for line in contract_lines
+             if not line.startswith(f"- Source: {source}; OCID: ")]
+    assert not wrong, f"lines without source {source!r}: {wrong}"
 
 
 @then('it does not contain the words "{first:Quoted}" or "{second:Quoted}"')
@@ -282,7 +292,7 @@ def csv_header_and_rows(context, path, count):
             "buyer_name": award["buyer"], "award_status": "active",
             "award_date": award["date"], "value_amount": award["value"],
             "value_currency": "GBP", "link_method": "company_number",
-            "link_confidence": "1.0",
+            "link_confidence": "1.0", "source": "Contracts Finder",
         }
         wrong = {column: (row[column], value) for column, value in expected.items()
                  if row[column] != value}
@@ -295,6 +305,13 @@ def csv_header_and_rows(context, path, count):
 def every_row_has_label(context, label):
     actual = [row["match_label"] for row in _rows(context)]
     assert actual == [label] * len(actual), f"match_label is {actual}, expected {label!r}"
+
+
+@then('every row has source "{source:Quoted}" in the last column')
+def every_row_has_source(context, source):
+    for row in _rows(context):
+        column, value = list(row.items())[-1]
+        assert (column, value) == ("source", source), f"last column is {column}={value!r}"
 
 
 @then("every row has empty permission_companies, permission_granted_on, "
