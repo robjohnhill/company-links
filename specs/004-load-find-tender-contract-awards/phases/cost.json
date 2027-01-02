@@ -109,7 +109,22 @@
       "run": "developer:P4P5 T8",
       "usd": 0.4058,
       "at": "2027-01-02T02:33:57Z"
+    },
+    {
+      "run": "code-reviewer:P6",
+      "usd": 1.8044,
+      "at": "2027-01-02T02:46:01Z"
+    },
+    {
+      "run": "test-reviewer:P7",
+      "usd": 2.4347,
+      "at": "2027-01-02T03:13:15Z"
+    },
+    {
+      "run": "developer:P6",
+      "usd": 0.099,
+      "at": "2027-01-02T03:13:41Z"
     }
   ],
-  "total_usd": 13.2269
+  "total_usd": 17.565
 }
