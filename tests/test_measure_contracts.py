@@ -22,18 +22,23 @@ STUB = """
 import json, pathlib, sys, urllib.request
 import duckdb
 argv = sys.argv[1:]
-url = argv[argv.index("--base-url") + 1] + "/Published/Notices/OCDS/Search"
+paths = {"contracts": "/Published/Notices/OCDS/Search",
+         "tenders": "/api/1.0/ocdsReleasePackages"}
+url = argv[argv.index("--base-url") + 1] + paths[argv[1]]
 with urllib.request.urlopen(url, timeout=10) as response:
-    releases = len(json.load(response)["releases"])
+    page = json.load(response)["releases"]
 con = duckdb.connect(argv[argv.index("--db") + 1])
 con.execute("CREATE TABLE written (x INTEGER)")
 con.close()
 seen = pathlib.Path(__file__).with_name("seen.json")
-seen.write_text(json.dumps(dict(argv=argv, releases=releases)))
+seen.write_text(json.dumps(dict(argv=argv, releases=len(page),
+                               tenders="contracts" in page[0])))
 print("SECRET NAME LTD")
 print("error: SECRET DETAIL", file=sys.stderr)
 """
 OK = 'print("loaded 250 awards, 249 suppliers, rejected 1 awards")'
+TENDERS_OK = ('print("loaded 248 awards, 247 suppliers, rejected 2 awards, '
+              'republished 3 awards")')
 
 
 @unittest.skipUnless(sys.platform == "linux", "peak memory is measured on Linux")
@@ -47,13 +52,14 @@ class MeasureContractsTests(unittest.TestCase):
         con.execute("CREATE TABLE companies AS SELECT range AS n FROM range(7)")
         con.close()
 
-    def measure(self, body=OK, **limits):
+    def measure(self, body=OK, feed=None, **limits):
         stub = self.dir / "stub.py"
         stub.write_text(STUB + body)
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = measure_contracts.main(
-                ["--db", str(self.db), "--awards", "250"],
+                ["--db", str(self.db), "--awards", "250",
+                 *(["--feed", feed] if feed else [])],
                 command=[sys.executable, str(stub)], **limits
             )
         self.assertNotIn("SECRET", out.getvalue() + err.getvalue())
@@ -76,6 +82,49 @@ class MeasureContractsTests(unittest.TestCase):
                          ["load", "contracts", "--from", "2026-01-01",
                           "--to", "2026-01-31"])
         self.assertEqual(self.seen()["releases"], 100)
+
+    # REQ-NFR-007
+    def test_tenders_feed_loads_tenders_and_prints_republished(self):
+        code, out, err = self.measure(body=TENDERS_OK, feed="tenders")
+        self.assertEqual((code, err), (0, ""))
+        self.assertRegex(
+            out,
+            r"\Acompanies: 7\nawards loaded: 248\nsuppliers loaded: 247\n"
+            r"awards rejected: 2\nawards republished: 3\nseconds: \d+\.\d\n"
+            r"peak resident memory: [1-9]\d* MB\n\Z",
+        )
+        self.assertEqual(self.seen()["argv"][:6],
+                         ["load", "tenders", "--from", "2026-01-01",
+                          "--to", "2026-01-31"])
+        self.assertEqual(self.seen()["releases"], 100)
+        self.assertTrue(self.seen()["tenders"], "not Find a Tender releases")
+
+    # REQ-NFR-007
+    def test_contracts_feed_can_be_named(self):
+        self.assertEqual(self.measure(feed="contracts")[0], 0)
+        self.assertEqual(self.seen()["argv"][1], "contracts")
+        self.assertFalse(self.seen()["tenders"])
+
+    # REQ-NFR-007
+    def test_tenders_line_without_republished_is_no_counts(self):
+        code, out, err = self.measure(feed="tenders")
+        self.assertEqual(code, 1)
+        self.assertIn("no counts", err)
+        self.assertNotIn("awards", out)
+
+    # REQ-NFR-007
+    def test_tenders_limits_are_the_same(self):
+        body = "import time; time.sleep(0.3)\n" + TENDERS_OK
+        code, _, err = self.measure(body=body, feed="tenders", time_limit=0.2)
+        self.assertEqual(code, 1)
+        self.assertIn("time limit", err)
+
+    # REQ-NFR-007
+    def test_unknown_feed_is_refused(self):
+        with self.assertRaises(SystemExit) as raised:
+            self.measure(feed="officers")
+        self.assertEqual(raised.exception.code, 2)
+        self.assertFalse((self.dir / "seen.json").exists())
 
     # REQ-NFR-003
     def test_source_database_is_unchanged_and_the_copy_removed(self):
