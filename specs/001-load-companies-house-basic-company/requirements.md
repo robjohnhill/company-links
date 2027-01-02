@@ -5,7 +5,7 @@ status: approved
 owner:
 approved_by: Robert Hill
 supersedes:
-revised: 2027-01-02 by 004-load-find-tender-contract-awards
+revised: 2027-01-02 by 004-load-find-tender-contract-awards, 2026-12-23 by 002-load-contracts-finder-contract-awards
 ---
 
 # Load Companies House basic company data into DuckDB: Requirements
