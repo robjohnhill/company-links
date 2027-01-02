@@ -103,7 +103,7 @@ the fixture tender service, the release builders and **every** step used by more
 than one of T14 to T18. Reuse the steps already in `specs/steps/`. Follow design
 4.9.
 
-- [ ] **T13: Fixture tender service, shared steps and request scenarios** `REQ-FTS-001` `REQ-FTS-002` `REQ-FTS-003` `REQ-FTS-004` `REQ-FTS-005` `REQ-FTS-006` `REQ-FTS-007` `REQ-FTS-008` `REQ-FTS-021`
+- [x] **T13: Fixture tender service, shared steps and request scenarios** `REQ-FTS-001` `REQ-FTS-002` `REQ-FTS-003` `REQ-FTS-004` `REQ-FTS-005` `REQ-FTS-006` `REQ-FTS-007` `REQ-FTS-008` `REQ-FTS-021`
   - Track: test
   - Files: specs/steps/tenders_support.py, specs/steps/tenders_common_steps.py, specs/steps/contracts_support.py, specs/steps/contracts_request_steps.py
   - Depends on: none
