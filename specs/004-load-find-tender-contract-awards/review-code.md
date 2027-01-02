@@ -159,3 +159,39 @@ dev tasks have unit tests of behaviour, and the scripts and their `docs/scripts.
 blocking line is the only thing between this feature and a PASS.
 
 VERDICT: FAIL
+
+## Attempt 4
+
+Scope: `main...7a283c4`. Read again: all of the `src/`, `scripts/` and `docs/scripts.md` changes, and the tests for merge,
+load, linking, schema, stats and report. Since attempt 3 the only change outside review and log files is the `revised:`
+line of feature 001 (`7a283c4`).
+
+Checks run:
+- Unit tests: 487/487 pass.
+- Acceptance suite (`cucumber` command): 324 scenarios pass, 0 fail, 8 skipped by tag.
+- Lint and `factory_conformance.py`: clean.
+- `spec_lint.py`: **clean** (3 problems in attempts 1 to 3).
+- Not run: the `@realdata` scenario and the two `@manual` scenarios (REQ-FTS-030, REQ-NFR-007).
+
+Blocking finding of attempts 1 to 3: **fixed.**
+`specs/001-load-companies-house-basic-company/requirements.md:8` (REQ-CH-001, REQ-SPEC-010) now names both features 004
+and 002, and feature 002's references to feature 001 resolve.
+
+Findings, all carried over:
+
+- NON-BLOCKING: `scripts/measure_contracts.py:58` (REQ-NFR-007): no measurement of the 2 minute and 4 GB limits is
+  recorded for this feature. Run it with `--feed tenders` on a 5.5 million company database before release.
+- NON-BLOCKING: `src/links/tenders/merge.py:76` (REQ-FTS-032): differs from the wording of design 4.4 step 3 when a
+  release id is used again at a later date. The code is what REQ-FTS-032 asks for; correct the design text.
+- NON-BLOCKING: `src/links/tenders/load.py:28` (REQ-FTS-016): the column type maps and the transaction with its
+  `load_runs` insert largely repeat `src/links/contracts/load.py:23`.
+- NON-BLOCKING: `specs/steps/contracts_link_steps.py:241` and `:276` (REQ-FTS-022): changed by T18 and T16, but in
+  neither task's `Files:` list. Small and harmless.
+- NON-BLOCKING: `README.md:15` and `CLAUDE.md:4` (REQ-FTS-001): both still name Contracts Finder as the only source of
+  awards.
+
+No other defects found. The code meets the REQ-IDs, with no design drift in components, data model or interfaces. Every
+task commit cites REQ-IDs, all 12 dev tasks have unit tests of behaviour, and the scripts and their `docs/scripts.md`
+rows are in order (REQ-SCR-012).
+
+VERDICT: PASS
