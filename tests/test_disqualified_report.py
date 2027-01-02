@@ -24,10 +24,14 @@ HEADER = (
     "disqualification_companies,permission_companies,permission_granted_on,"
     "permission_expires_on,permission_court,officers_fetched_on,"
     "disqualification_fetched_on,ocid,award_id,title,buyer_name,award_status,"
-    "award_date,value_amount,value_currency,link_method,link_confidence").split(",")
+    "award_date,value_amount,value_currency,link_method,link_confidence,source"
+    ).split(",")
 INTRO = """# Disqualified officers report
 
 Each entry is a possible match to be verified. It is not a finding of wrongdoing.
+
+A contract may appear in both Contracts Finder and Find a Tender. A corrected \
+notice may appear as a second award.
 
 ## Possible matches
 """
@@ -49,7 +53,7 @@ EVIDENCE = """- Match method: name_birth_month_year
 """
 CONTRACT = """
 Contracts:
-- OCID: `ocds-1`; Award ID: `A1`; Title: `Invented works`; Buyer: `Invented Council`; \
+- Source: Contracts Finder; OCID: `ocds-1`; Award ID: `A1`; Title: `Invented works`; Buyer: `Invented Council`; \
 Award status: `active`; Award date: 2026-01-15; Value: 1000.00 `GBP`; \
 Link method: name; Link confidence: 0.5
 """
@@ -105,15 +109,16 @@ class ReportTests(unittest.TestCase):
                     court)
 
     def link(self, company="TS000001", ocid="ocds-1", award="A1", method="name",
-             confidence=0.5):
+             confidence=0.5, source="Contracts Finder"):
         self.insert("supplier_company_links", ocid, award, "S1", company, method,
-                    confidence, None, None)
+                    confidence, None, None, source)
 
     def contract(self, ocid="ocds-1", award="A1", title="Invented works",
                  buyer="Invented Council", amount="1000", currency="GBP",
-                 status="active", awarded="2026-01-15"):
+                 status="active", awarded="2026-01-15", source="Contracts Finder"):
         self.insert("contracts", ocid, award, "R1", None, title, buyer, status,
-                    day(awarded), None if amount is None else Decimal(amount), currency)
+                    day(awarded), None if amount is None else Decimal(amount), currency,
+                    source, None)
 
     def case(self, disqualification=True):
         """Both loads, and one officer matching one disqualification."""
@@ -165,7 +170,8 @@ class ReportTests(unittest.TestCase):
             "1970", "2020-01-01", "DQ1", "CASE1", "2025-01-01", "2030-01-01",
             "Invented Old Co; Invented Older Co", "", "", "", "", "2026-12-23",
             "2026-12-22", "ocds-1", "A1", "Invented works", "Invented Council",
-            "active", "2026-01-15", "1000.00", "GBP", "name", "0.5"]])
+            "active", "2026-01-15", "1000.00", "GBP", "name", "0.5",
+            "Contracts Finder"]])
         self.assertTrue(
             (self.out / "disqualified.csv").read_bytes().startswith(b"match_label,"))
 
@@ -265,6 +271,53 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(len(lines), 2)
         self.assertTrue(lines[1].endswith(
             "Link method: company_number; Link confidence: 1.0"))
+
+    # REQ-DISQ-038, REQ-DISQ-039: equal keys in two sources are two contracts.
+    def test_same_key_in_both_sources(self):
+        self.case()
+        self.link(method="company_number", confidence=1.0, source="Find a Tender")
+        self.contract(title="Invented tender", source="Find a Tender")
+        self.assertEqual(self.write(), (1, 1, 0))
+        self.assertEqual(
+            [(r["source"], r["ocid"], r["award_id"], r["title"], r["link_method"])
+             for r in self.rows()],
+            [("Contracts Finder", "ocds-1", "A1", "Invented works", "name"),
+             ("Find a Tender", "ocds-1", "A1", "Invented tender", "company_number")])
+        lines = [line for line in self.markdown().splitlines() if "OCID" in line]
+        self.assertEqual(
+            [line.split("; OCID")[0] for line in lines],
+            ["- Source: Contracts Finder", "- Source: Find a Tender"])
+
+    # REQ-FTS-029, REQ-FTS-035: both sentences, with and without matches.
+    def test_notes_are_always_written(self):
+        notes = ("A contract may appear in both Contracts Finder and Find a Tender.",
+                 "A corrected notice may appear as a second award.")
+        self.loaded("officers", "disqualifications")
+        for matches in (0, 1):
+            with self.subTest(matches=matches):
+                if matches:
+                    self.company()
+                    self.officer()
+                    self.disqualified()
+                    self.disqualification()
+                    self.link()
+                    self.contract()
+                self.assertEqual(self.write()[0], matches)
+                for note in notes:
+                    self.assertIn(note, self.markdown())
+
+    # REQ-FTS-026: a database made before this feature is read, not upgraded.
+    def test_unmigrated_database_is_left_unchanged(self):
+        self.case()
+        for table, columns in (("contracts", ("source", "related_lots")),
+                               ("supplier_company_links", ("source",))):
+            for column in columns:
+                self.con.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+        self.con.close()
+        before = self.db.read_bytes()
+        self.assertEqual(write_report(self.db, self.out), (1, 1, 0))
+        self.assertEqual(self.db.read_bytes(), before)
+        self.assertEqual(self.column("source"), ["Contracts Finder"])
 
     # REQ-DISQ-036, REQ-DISQ-043: each officer row is its own possible match.
     def test_duplicate_officer_rows_and_order(self):
