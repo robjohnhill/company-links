@@ -51,7 +51,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Done when: `rebuild_links` and `unlabelled_number_sql` follow design 4.5 and stay set-based; each link copies its supplier row's `source`; unit tests cover the "Linking" row of design 4.11 and equal keys in both sources; lint clean
   - Flags: complex
 
-- [ ] **T6: Load tenders in one transaction** `REQ-FTS-007` `REQ-FTS-009` `REQ-FTS-010` `REQ-FTS-011` `REQ-FTS-016` `REQ-FTS-019` `REQ-FTS-020` `REQ-FTS-022` `REQ-FTS-032` `REQ-NFR-007`
+- [x] **T6: Load tenders in one transaction** `REQ-FTS-007` `REQ-FTS-009` `REQ-FTS-010` `REQ-FTS-011` `REQ-FTS-016` `REQ-FTS-019` `REQ-FTS-020` `REQ-FTS-022` `REQ-FTS-032` `REQ-NFR-007`
   - Track: dev
   - Files: src/links/tenders/load.py, tests/test_tenders_load.py
   - Depends on: T1, T2, T3, T4
