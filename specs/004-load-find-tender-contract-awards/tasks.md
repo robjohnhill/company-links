@@ -90,7 +90,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Done when: the change of design section 8 works (format by requested path, one award and one contract per release, 100 to a page, relative `links.next`, distinct `ocid`s, five equal supplier parts); the Contracts Finder output is unchanged; the `docs/scripts.md` row is updated; lint clean
   - Note: depends on T10 only because they share `docs/scripts.md`
 
-- [ ] **T12: Project script: tenders load measurement** `REQ-NFR-007`
+- [x] **T12: Project script: tenders load measurement** `REQ-NFR-007`
   - Track: dev
   - Files: scripts/measure_contracts.py, tests/test_measure_contracts.py, docs/scripts.md
   - Depends on: T11
