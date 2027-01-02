@@ -144,7 +144,12 @@
       "run": "developer:P6",
       "usd": 0.093,
       "at": "2027-01-02T03:29:01Z"
+    },
+    {
+      "run": "code-reviewer:P6",
+      "usd": 0.9844,
+      "at": "2027-01-02T03:38:32Z"
     }
   ],
-  "total_usd": 19.5319
+  "total_usd": 20.5163
 }

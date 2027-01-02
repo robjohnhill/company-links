@@ -114,3 +114,48 @@ behaviour meets the REQ-IDs, there is no design drift in components, data model 
 unit tests of behaviour, and the scripts and their `docs/scripts.md` rows are in order (REQ-SCR-012).
 
 VERDICT: FAIL
+
+## Attempt 3
+
+Scope: `main...4164fca`: all of `src/`, `scripts/` and `docs/scripts.md` read again; `tests/` checked by test name and
+by running it. No file in `src/`, `scripts/`, `docs/`, `tests/` or `specs/steps/` has changed since attempt 2 (the last
+such commit is `2822d17`). The fix commit `8bfe704` holds only review and log files.
+
+Checks run:
+- Unit tests: 487/487 pass.
+- Acceptance suite (`cucumber` command): 324 scenarios pass, 0 fail, 8 skipped by tag.
+- Lint and `factory_conformance.py`: clean.
+- `spec_lint.py`: exit 1, **the same 3 problems as in attempts 1 and 2**.
+- Not run: the `@realdata` scenario (`phases/run-log.txt` records 1/1) and the two `@manual` scenarios (REQ-FTS-030,
+  REQ-NFR-007).
+
+Findings:
+
+- BLOCKING: `specs/001-load-companies-house-basic-company/requirements.md:8` (REQ-CH-001, REQ-SPEC-010): **still not
+  fixed.** This branch replaced feature 002 with feature 004 on the `revised:` line, so feature 002's references to
+  feature 001 do not resolve. `spec_lint.py` reports REQ004 at
+  `specs/002-load-contracts-finder-contract-awards/tasks.md:18` and REQ003 at lines 57 and 113 of that file.
+  `.github/workflows/factory-pr.yml:28` runs the same command, so the PR check would fail.
+  - Needed, this one line: `revised: 2027-01-02 by 004-load-find-tender-contract-awards, 2026-12-23 by
+    002-load-contracts-finder-contract-awards` (on a single line in the file).
+  - Now tried: with that line substituted in memory, `spec_lint.py` reports `spec lint: clean` and exits 0. No file was
+    changed.
+  - Who: the `analyst` role or the owner. `.claude/factory.json` denies `specs/**` to the `developer` role, which was
+    given this fix twice and changed nothing. This was the last attempt allowed (`max_review_attempts` is 3), so the
+    edit has to be made outside the normal fix loop.
+- NON-BLOCKING: `src/links/tenders/merge.py:76` (REQ-FTS-032): differs from the wording of design 4.4 step 3 when a
+  release id is used again at a later date. The code is what REQ-FTS-032 asks for; correct the design text.
+- NON-BLOCKING: `scripts/measure_contracts.py:58` (REQ-NFR-007): still no recorded measurement of the 2 minute and 4 GB
+  limits. Run it with `--feed tenders` on a 5.5 million company database before release.
+- NON-BLOCKING: `src/links/tenders/load.py:28` (REQ-FTS-016): the column type maps and the transaction with its
+  `load_runs` insert largely repeat `src/links/contracts/load.py:23`.
+- NON-BLOCKING: `specs/steps/contracts_link_steps.py:241` and `:276` (REQ-FTS-022): changed by T18 and T16, but in
+  neither task's `Files:` list. Small and harmless.
+- NON-BLOCKING: `README.md:15` and `CLAUDE.md:4` (REQ-FTS-001): both still name Contracts Finder as the only source of
+  awards.
+
+No other defects found. The code meets the REQ-IDs, with no design drift in components, data model or interfaces. All 12
+dev tasks have unit tests of behaviour, and the scripts and their `docs/scripts.md` rows are in order (REQ-SCR-012). The
+blocking line is the only thing between this feature and a PASS.
+
+VERDICT: FAIL
