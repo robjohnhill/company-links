@@ -83,7 +83,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: the script behaves as in design 4.8 (load then stats, stop at the first failure, usage line and exit 2, `LINKS_DB` honoured); unit tests stub the `links` package; the `docs/scripts.md` row is added; lint clean
 
-- [ ] **T11: Project script: serve synthetic Find a Tender awards** `REQ-NFR-007`
+- [x] **T11: Project script: serve synthetic Find a Tender awards** `REQ-NFR-007`
   - Track: dev
   - Files: scripts/serve_awards.py, tests/test_serve_awards.py, docs/scripts.md
   - Depends on: T10
