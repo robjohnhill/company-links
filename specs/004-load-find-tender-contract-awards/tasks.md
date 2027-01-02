@@ -44,7 +44,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Note: `tenders/__init__.py` belongs to T3; do not create it here
   - Flags: complex
 
-- [ ] **T5: Link both sources and the unlabelled-number rule** `REQ-FTS-022` `REQ-FTS-023` `REQ-FTS-024` `REQ-FTS-025` `REQ-FTS-028`
+- [x] **T5: Link both sources and the unlabelled-number rule** `REQ-FTS-022` `REQ-FTS-023` `REQ-FTS-024` `REQ-FTS-025` `REQ-FTS-028`
   - Track: dev
   - Files: src/links/contracts/link.py, tests/test_contracts_link.py
   - Depends on: T1

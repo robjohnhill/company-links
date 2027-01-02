@@ -54,7 +54,52 @@
       "run": "test-engineer:P4P5 T13",
       "usd": 0.844,
       "at": "2027-01-02T02:19:16Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T14",
+      "usd": 0.5261,
+      "at": "2027-01-02T02:20:37Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T15",
+      "usd": 0.4111,
+      "at": "2027-01-02T02:20:40Z"
+    },
+    {
+      "run": "developer:P4P5 T9",
+      "usd": 0.3388,
+      "at": "2027-01-02T02:22:35Z"
+    },
+    {
+      "run": "developer:P4P5 T11",
+      "usd": 0.2521,
+      "at": "2027-01-02T02:22:37Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T16",
+      "usd": 0.6119,
+      "at": "2027-01-02T02:22:37Z"
+    },
+    {
+      "run": "developer:P4P5 T6",
+      "usd": 1.2108,
+      "at": "2027-01-02T02:24:10Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T18",
+      "usd": 0.457,
+      "at": "2027-01-02T02:24:28Z"
+    },
+    {
+      "run": "test-engineer:P4P5 T17",
+      "usd": 0.5695,
+      "at": "2027-01-02T02:24:42Z"
+    },
+    {
+      "run": "developer:P4P5 T5",
+      "usd": 0.9461,
+      "at": "2027-01-02T02:25:44Z"
     }
   ],
-  "total_usd": 7.1367
+  "total_usd": 12.4601
 }
