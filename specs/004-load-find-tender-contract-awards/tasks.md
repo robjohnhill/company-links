@@ -30,7 +30,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Done when: `fetch_pages` and both `fetch_releases` follow design 2 and 4.2; unit tests cover the query parameters, `Retry-After` with a fake `sleep`, the origin rule and that no error message holds a value or URL; `tests/test_contracts_finder.py` passes unchanged; lint clean
   - Flags: complex
 
-- [ ] **T3: Parse Find a Tender releases** `REQ-FTS-009` `REQ-FTS-012` `REQ-FTS-013` `REQ-FTS-014` `REQ-FTS-015` `REQ-FTS-016` `REQ-FTS-017` `REQ-FTS-018` `REQ-FTS-034`
+- [x] **T3: Parse Find a Tender releases** `REQ-FTS-009` `REQ-FTS-012` `REQ-FTS-013` `REQ-FTS-014` `REQ-FTS-015` `REQ-FTS-016` `REQ-FTS-017` `REQ-FTS-018` `REQ-FTS-034`
   - Track: dev
   - Files: src/links/contracts/parse.py, src/links/tenders/__init__.py, src/links/tenders/parse.py, tests/test_tenders_parse.py
   - Depends on: none
