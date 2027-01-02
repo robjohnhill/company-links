@@ -19,6 +19,7 @@ from links.errors import LinksError
 
 DEFAULT_BASE_URL = "https://download.companieshouse.gov.uk"
 CONTRACTS_BASE_URL = "https://www.contractsfinder.service.gov.uk"
+TENDERS_BASE_URL = "https://www.find-tender.service.gov.uk"
 API_BASE_URL = "https://api.company-information.service.gov.uk"
 KEY_VARIABLE = "COMPANIES_HOUSE_API_KEY"
 MAX_AGE_LIMIT = 36500  # days; larger values mean this
@@ -72,21 +73,39 @@ def _base_url(value: str) -> str:
     return value.rstrip("/")
 
 
-def _load_contracts(args: argparse.Namespace) -> None:
-    # Check all input before the database is opened or a request is sent.
+def _date_range(args: argparse.Namespace) -> tuple[str, date, date]:
+    """The base URL and dates of a load over a date range.
+
+    All input is checked here, before the database is opened or a request is sent.
+    """
     if args.date_from is None or args.date_to is None:
         raise LinksError("--from and --to are required")
     date_from = _date("--from", args.date_from)
     date_to = _date("--to", args.date_to)
     if date_from > date_to:
         raise LinksError("--from is later than --to")
-    base_url = _base_url(args.base_url)
+    return _base_url(args.base_url), date_from, date_to
+
+
+def _load_contracts(args: argparse.Namespace) -> None:
+    base_url, date_from, date_to = _date_range(args)
 
     from links.contracts.load import load_contracts
 
     awards, suppliers, rejected = load_contracts(
         db_path(args.db), base_url, date_from, date_to)
     print(f"loaded {awards} awards, {suppliers} suppliers, rejected {rejected} awards")
+
+
+def _load_tenders(args: argparse.Namespace) -> None:
+    base_url, date_from, date_to = _date_range(args)
+
+    from links.tenders.load import load_tenders
+
+    awards, suppliers, rejected, republished = load_tenders(
+        db_path(args.db), base_url, date_from, date_to)
+    print(f"loaded {awards} awards, {suppliers} suppliers, "
+          f"rejected {rejected} awards, republished {republished} awards")
 
 
 def _max_age(value: str) -> int:
@@ -206,6 +225,16 @@ def build_parser() -> argparse.ArgumentParser:
     contracts.add_argument("--base-url", metavar="URL", default=CONTRACTS_BASE_URL,
                            help="search service (default: %(default)s)")
     contracts.set_defaults(handler=_load_contracts, name="load contracts")
+
+    tenders = loads.add_parser(
+        "tenders", parents=[db_option], help="load Find a Tender contract awards")
+    tenders.add_argument("--from", dest="date_from", metavar="YYYY-MM-DD",
+                         help="first update date (required)")
+    tenders.add_argument("--to", dest="date_to", metavar="YYYY-MM-DD",
+                         help="last update date (required)")
+    tenders.add_argument("--base-url", metavar="URL", default=TENDERS_BASE_URL,
+                         help="Find a Tender service (default: %(default)s)")
+    tenders.set_defaults(handler=_load_tenders, name="load tenders")
 
     for what, handler, summary in (
         ("officers", _load_officers, "load the officers of linked companies"),

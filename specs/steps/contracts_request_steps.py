@@ -1,9 +1,9 @@
 """Request, paging, retry, failed load and date steps for `links load contracts`
-(REQ-CON-002 to 009). The fixture service and its request log are in
+(REQ-CON-002 to 009). The request-log and unchanged-tables steps also serve the
+`load tenders` scenarios. The fixture service and its request log are in
 contracts_support.py; everything asserted comes from that log, the CLI result or
 the database.
 """
-import json
 import shlex
 
 from behave import given, then, when
@@ -46,7 +46,7 @@ def first_request_query(context, published_from, published_to, stages):
 @then("the service received one request for each of the {count:d} pages")
 def one_request_per_page(context, count):
     actual = [(request.path, request.page) for request in context.service.requests]
-    expected = [(contracts.SEARCH_PATH, page) for page in range(1, count + 1)]
+    expected = [(context.service.path, page) for page in range(1, count + 1)]
     assert actual == expected, f"requests {actual}, expected {expected}"
 
 
@@ -107,18 +107,10 @@ def no_overlap(context):
 
 # Retries (REQ-CON-007)
 
-FAILURES = {
-    "HTTP 429 twice": (2, 429, {}),
-    "HTTP 503 once": (1, 503, {}),
-    'HTTP 429 with "Retry-After: 3" once': (1, 429, {"Retry-After": "3"}),
-}
-
-
 @given("a fixture search service that answers {failures} and then succeeds")
 def failing_then_succeeding(context, failures):
-    times, status, headers = FAILURES[failures]
-    script = [contracts.Reply(status=status, headers=headers) for _ in range(times)]
-    contracts.start(context, [[_release("shrew")]], script=script)
+    contracts.start(context, [[_release("shrew")]],
+                    script=contracts.failure_script(failures))
 
 
 @given("a fixture search service that always answers HTTP {status:d}")
@@ -139,29 +131,12 @@ def gaps_between_attempts(context, gaps):
 
 # Failed loads (REQ-CON-008, 028)
 
-def _bad_page(problem):
-    """A second page with this problem; its content must not reach the output."""
-    bad = _release("stoat")
-    replies = {
-        "returns HTTP 404": dict(status=404, body=json.dumps(bad).encode("utf-8")),
-        "is not JSON": dict(body=f"<html>{json.dumps(bad)}</html>".encode("utf-8")),
-        "has no releases array": dict(body=json.dumps({"notices": [bad]}).encode("utf-8")),
-        "closes the connection halfway": dict(cut=True),
-    }
-    return contracts.Reply([bad], **replies[problem])
-
-
-def _tables(context):
-    tables = ("contracts", "contract_suppliers", "supplier_company_links", "load_runs")
-    return {table: support.query(context, f'SELECT * FROM "{table}" ORDER BY ALL')
-            for table in tables}
-
-
 @given("a fixture search service whose second page {problem}")
 def second_page_fails(context, problem):
     # The first page is good and new, so a partial load would change the tables.
-    contracts.start(context, [[_release("shrew")], _bad_page(problem)])
-    context.tables_before = _tables(context)
+    contracts.start(context, [[_release("shrew")],
+                              contracts.bad_page(_release("stoat"), problem)])
+    context.tables_before = contracts.loaded_tables(context)
     empty = [table for table, rows in context.tables_before.items() if not rows]
     assert not empty, f"nothing to compare with in {empty}"
 
@@ -170,7 +145,7 @@ def second_page_fails(context, problem):
 def tables_unchanged(context):
     pages = [request.page for request in context.service.requests]
     assert 2 in pages, f"the failing page was never requested: pages {pages}"
-    after = _tables(context)
+    after = contracts.loaded_tables(context)
     changed = [table for table, rows in context.tables_before.items() if after[table] != rows]
     assert not changed, f"changed tables: {changed}"
 

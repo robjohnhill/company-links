@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Serve synthetic contract awards like the Contracts Finder search (REQ-NFR-003).
+"""Serve synthetic contract awards like the award services (REQ-NFR-003, REQ-NFR-007).
 
 Usage: python3 scripts/serve_awards.py --awards N [--companies 5500000] [--port 8000]
 
-Listens on 127.0.0.1, prints the base URL and serves until Ctrl-C. Each release
-holds one award with one supplier, 100 releases to a page. Suppliers are drawn
-from the companies of make_snapshot.py, in equal parts linkable by company
-number, by name and postcode and by name, and not linkable. As in the real
-service, a postcode is given only at the end of `address.streetAddress`
-(REQ-CON-042). The dates asked for are ignored. Every value is invented, and the same arguments give the same pages.
+Listens on 127.0.0.1, prints the base URL and serves until Ctrl-C. The path asked
+for picks the format: the Contracts Finder search, or the Find a Tender release
+packages. Each release holds one award with one supplier (Find a Tender: and one
+contract, which carries the value and signing date), 100 releases to a page.
+
+Suppliers are drawn from the companies of make_snapshot.py, in equal parts
+linkable by company number, by name and postcode and by name, and not linkable.
+Find a Tender has a fifth equal part: an id with no scheme, of company number
+shape, that no company has. As in the real services, a postcode is given only at
+the end of `address.streetAddress` (REQ-CON-042). The dates asked for are
+ignored. Every value is invented, and the same arguments give the same pages.
 """
 from __future__ import annotations
 
@@ -24,6 +29,7 @@ from make_snapshot import HEADER, MAX_ROWS, row  # noqa: E402
 
 PAGE_SIZE = 100
 SEARCH_PATH = "/Published/Notices/OCDS/Search"
+TENDERS_PATH = "/api/1.0/ocdsReleasePackages"
 _COLUMNS = {name.strip(): i for i, name in enumerate(HEADER)}
 _STRIDE = 999_983  # a prime, to spread the suppliers over the whole snapshot
 
@@ -32,9 +38,8 @@ def _address(i: int, postcode: str) -> dict:
     return {"streetAddress": f"{i} Invented Street, Exampletown, {postcode}"}
 
 
-def release(i: int, companies: int) -> dict:
-    """The i-th release (i starts at 1) against a snapshot of `companies` rows."""
-    method = i % 4  # 1 company number, 2 name and postcode, 3 name, 0 unmatched
+def _party(i: int, method: int, companies: int) -> dict:
+    """Supplier i: 1 company number, 2 name and postcode, 3 name, else unmatched."""
     n = i * _STRIDE % companies + 1
     values = row(n)
     if method == 3 and not values[_COLUMNS["CompanyStatus"]].startswith("Active"):
@@ -51,6 +56,16 @@ def release(i: int, companies: int) -> dict:
     elif method == 0:
         party["name"] = f"UNLISTED SUPPLIER {i} LIMITED"
         party["address"] = _address(i, "ZZ1 1ZZ")
+    elif method == 4:
+        party["name"] = f"UNLISTED SUPPLIER {i} LIMITED"
+        # Two letters and six digits; snapshot numbers have only one letter.
+        party["identifier"] = {"id": f"ZZ{i % 1_000_000:06d}"}
+    return party
+
+
+def release(i: int, companies: int) -> dict:
+    """The i-th release (i starts at 1) against a snapshot of `companies` rows."""
+    party = _party(i, i % 4, companies)
     return {
         "ocid": f"ocds-synthetic-{i}",
         "id": f"release-{i}",
@@ -69,19 +84,48 @@ def release(i: int, companies: int) -> dict:
     }
 
 
+def tender_release(i: int, companies: int) -> dict:
+    """The i-th Find a Tender release: one award, one contract, its own `ocid`."""
+    party = _party(i, i % 5, companies)  # 4: an id without a scheme
+    return {
+        "ocid": f"ocds-synthetic-{i}",
+        "id": f"release-{i}",
+        "date": "2026-01-15T12:00:00Z",
+        "tag": ["award", "contract"],
+        "tender": {"title": f"Invented contract {i}"},
+        "buyer": {"name": f"Invented Buyer {i % 50}"},
+        "parties": [party],
+        "awards": [{
+            "id": f"award-{i}",
+            "status": "active",
+            "suppliers": [{"id": party["id"], "name": party["name"]}],
+        }],
+        "contracts": [{
+            "id": f"contract-{i}",
+            "awardID": f"award-{i}",
+            "status": "active",
+            "dateSigned": "2026-01-14T00:00:00Z",
+            "value": {"amount": 1000 + i, "currency": "GBP"},
+        }],
+    }
+
+
+_RELEASES = {SEARCH_PATH: release, TENDERS_PATH: tender_release}
+
+
 def page_count(awards: int) -> int:
     """An empty result is still one page."""
     return max(1, -(-awards // PAGE_SIZE))
 
 
-def page(number: int, awards: int, companies: int) -> dict:
-    """The release package of page `number` (from 1)."""
+def page(number: int, awards: int, companies: int, path: str = SEARCH_PATH) -> dict:
+    """The release package of page `number` (from 1) in the format of `path`."""
     first = (number - 1) * PAGE_SIZE + 1
     last = min(number * PAGE_SIZE, awards)
-    package: dict = {"releases": [release(i, companies) for i in range(first, last + 1)]}
+    package: dict = {"releases": [_RELEASES[path](i, companies) for i in range(first, last + 1)]}
     if number < page_count(awards):
         # Relative, so it stays on whatever host name the client used.
-        package["links"] = {"next": f"{SEARCH_PATH}?cursor={number + 1}"}
+        package["links"] = {"next": f"{path}?cursor={number + 1}"}
     return package
 
 
@@ -93,10 +137,10 @@ def make_server(awards: int, companies: int, port: int = 0) -> ThreadingHTTPServ
             url = urlsplit(self.path)
             cursor = parse_qs(url.query).get("cursor", ["1"])[0]
             number = int(cursor) if cursor.isascii() and cursor.isdigit() else 0
-            if url.path != SEARCH_PATH or not 1 <= number <= page_count(awards):
+            if url.path not in _RELEASES or not 1 <= number <= page_count(awards):
                 self.send_error(404)
                 return
-            body = json.dumps(page(number, awards, companies)).encode()
+            body = json.dumps(page(number, awards, companies, url.path)).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))

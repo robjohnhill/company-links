@@ -1,0 +1,11 @@
+{
+  "gate": 2,
+  "approved": false,
+  "reasons": [
+    "human approval required (autopilot off)"
+  ],
+  "questions": [],
+  "files": [
+    "specs/004-load-find-tender-contract-awards/design.md"
+  ]
+}

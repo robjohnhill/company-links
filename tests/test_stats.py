@@ -115,13 +115,13 @@ class StatsTests(unittest.TestCase):
             "Latest snapshot: 2026-12-01",
             "Rejected rows: 2",
             "Repaired rows: 0",
-            "Contracts: 1",
-            "Awarded suppliers: 5",
-            "Suppliers with a postcode: 0",
-            "Linked by company_number: 1",
-            "Linked by name_postcode: 1",
-            "Linked by name: 1",
-            "Unmatched: 2",
+            "Contracts (Contracts Finder): 1",
+            "Awarded suppliers (Contracts Finder): 5",
+            "Suppliers with a postcode (Contracts Finder): 0",
+            "Linked by company_number (Contracts Finder): 1",
+            "Linked by name_postcode (Contracts Finder): 1",
+            "Linked by name (Contracts Finder): 1",
+            "Unmatched (Contracts Finder): 2",
             "Links made against snapshot: 2026-12-01",
         ])
 
@@ -130,15 +130,128 @@ class StatsTests(unittest.TestCase):
         self.fill_contracts([("unmatched", None)])
         self.assertEqual(stats_lines(self.path), [
             "no snapshot loaded",
-            "Contracts: 1",
-            "Awarded suppliers: 1",
-            "Suppliers with a postcode: 0",
-            "Linked by company_number: 0",
-            "Linked by name_postcode: 0",
-            "Linked by name: 0",
-            "Unmatched: 1",
+            "Contracts (Contracts Finder): 1",
+            "Awarded suppliers (Contracts Finder): 1",
+            "Suppliers with a postcode (Contracts Finder): 0",
+            "Linked by company_number (Contracts Finder): 0",
+            "Linked by name_postcode (Contracts Finder): 0",
+            "Linked by name (Contracts Finder): 0",
+            "Unmatched (Contracts Finder): 1",
             "Links made against snapshot: none",
         ])
+
+    def add_tenders(self, suppliers, runs=True):
+        """A tenders load; suppliers as (method, scheme, identifier, name_key)."""
+        con = connect(self.path)
+        try:
+            init_schema(con)
+            if runs:
+                con.execute("INSERT INTO load_runs (feed, rejected_rows, finished_at) "
+                            "VALUES ('tenders', 0, '2026-12-21')")
+            # The same key as the Contracts Finder award of fill_contracts.
+            con.execute("INSERT INTO contracts (ocid, award_id, source) "
+                        "VALUES ('ocid-test', 'a', 'Find a Tender')")
+            for i, (method, scheme, identifier, name_key) in enumerate(suppliers):
+                key = ["ocid-test", "a", f"supplier-{i}"]
+                con.execute(
+                    "INSERT INTO contract_suppliers (ocid, award_id, supplier_id, "
+                    "identifier_scheme, identifier_id, name_key, source) "
+                    "VALUES (?, ?, ?, ?, ?, ?, 'Find a Tender')",
+                    [*key, scheme, identifier, name_key])
+                con.execute(
+                    "INSERT INTO supplier_company_links (ocid, award_id, supplier_id, "
+                    "method, companies_snapshot_date, source) "
+                    "VALUES (?, ?, ?, ?, '2026-12-01', 'Find a Tender')", [*key, method])
+        finally:
+            con.close()
+
+    def tender_block(self, suppliers, unlabelled, different, unmatched):
+        return [
+            "Contracts (Find a Tender): 1",
+            f"Awarded suppliers (Find a Tender): {suppliers}",
+            "Suppliers with a postcode (Find a Tender): 0",
+            "Linked by company_number (Find a Tender): 0",
+            f"Linked by unlabelled_number (Find a Tender): {unlabelled}",
+            f"Unlabelled number, different name (Find a Tender): {different}",
+            "Linked by name_postcode (Find a Tender): 0",
+            "Linked by name (Find a Tender): 0",
+            f"Unmatched (Find a Tender): {unmatched}",
+        ]
+
+    # REQ-FTS-027
+    def test_tenders_only(self):
+        self.add_tenders([("unlabelled_number", None, "12345678", "alpha"),
+                          ("unmatched", None, None, "beta")])
+        self.assertEqual(stats_lines(self.path), [
+            "no snapshot loaded",
+            *self.tender_block(2, 1, 0, 1),
+            "Links made against snapshot: 2026-12-01",
+        ])
+
+    # REQ-FTS-027 REQ-CON-026 REQ-CON-040
+    def test_a_block_per_source_then_one_link_age(self):
+        self.fill(["Active"], [(datetime(2026, 12, 2), 0)])
+        self.fill_contracts([("name", date(2026, 11, 1))])
+        self.add_tenders([("unmatched", None, None, "alpha")])
+        self.assertEqual(stats_lines(self.path)[4:], [
+            "Contracts (Contracts Finder): 1",
+            "Awarded suppliers (Contracts Finder): 1",
+            "Suppliers with a postcode (Contracts Finder): 0",
+            "Linked by company_number (Contracts Finder): 0",
+            "Linked by name_postcode (Contracts Finder): 0",
+            "Linked by name (Contracts Finder): 1",
+            "Unmatched (Contracts Finder): 0",
+            *self.tender_block(1, 0, 0, 1),
+            "Links made against snapshot: 2026-11-01",
+            "links are older than the companies snapshot: run `links link suppliers`",
+        ])
+
+    # REQ-FTS-028
+    def test_unlabelled_number_of_a_company_with_another_name(self):
+        self.fill(["Active", "Active"], [(datetime(2026, 12, 2), 0)])  # TS000001, 2
+        con = connect(self.path)
+        con.execute("UPDATE companies SET company_number = '12345678', name_key = 'alpha' "
+                    "WHERE company_number = 'TS000001'")
+        con.execute("UPDATE companies SET company_number = 'TS123456', name_key = '' "
+                    "WHERE company_number = 'TS000002'")
+        con.close()
+        self.add_tenders([
+            # Counted, however the row is linked.
+            ("unmatched", None, "12345678", "beta"),
+            ("name", None, " ts123456 ", "gamma"),
+            ("unmatched", None, "TS123456", ""),
+            ("unmatched", None, "12345678", None),
+            # Not counted: same name, a scheme, no such company, not a number.
+            ("unlabelled_number", None, "12345678", "alpha"),
+            ("unmatched", "GB-XXX", "12345678", "beta"),
+            ("unmatched", None, "87654321", "beta"),
+            ("unmatched", None, "1234567", "beta"),
+        ])
+        self.assertIn("Unlabelled number, different name (Find a Tender): 4",
+                      stats_lines(self.path))
+
+    # REQ-FTS-027 REQ-CON-026
+    def test_no_contract_lines_before_either_load(self):
+        self.add_tenders([("unmatched", None, None, "alpha")], runs=False)
+        self.assertEqual(stats_lines(self.path), ["no snapshot loaded"])
+
+    # REQ-FTS-026
+    def test_unmigrated_database_is_read_and_left_unchanged(self):
+        self.fill_contracts([("unmatched", None)])
+        con = connect(self.path)
+        for table, column in (("contracts", "source"), ("contracts", "related_lots"),
+                              ("contract_suppliers", "source"),
+                              ("supplier_company_links", "source"),
+                              ("load_runs", "unsuccessful_awards"),
+                              ("load_runs", "republished_awards")):
+            con.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+        con.close()
+        before = self.path.read_bytes()
+        lines = stats_lines(self.path)
+        self.assertIn("Contracts (Contracts Finder): 1", lines)
+        self.assertIn("Unmatched (Contracts Finder): 1", lines)
+        self.assertFalse([line for line in lines if "Find a Tender" in line])
+        self.assertEqual(self.path.read_bytes(), before)
 
     # REQ-CON-043
     def test_suppliers_with_a_postcode(self):
@@ -149,7 +262,7 @@ class StatsTests(unittest.TestCase):
             con.execute("UPDATE contract_suppliers SET postcode = ? "
                         "WHERE supplier_id = ?", [postcode, f"supplier-{i}"])
         con.close()
-        self.assertIn("Suppliers with a postcode: 3", stats_lines(self.path))
+        self.assertIn("Suppliers with a postcode (Contracts Finder): 3", stats_lines(self.path))
 
     # REQ-CON-040 REQ-CON-041
     def test_older_links_are_reported(self):

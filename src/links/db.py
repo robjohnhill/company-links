@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from pathlib import Path
 
 import duckdb
+
+_BATCH = 5_000  # rows per INSERT
 
 _SCHEMA = (
     """
@@ -32,11 +35,16 @@ _SCHEMA = (
         repaired_rows BIGINT DEFAULT 0,
         started_at TIMESTAMP,
         finished_at TIMESTAMP,
-        suppliers_without_id BIGINT DEFAULT 0
+        suppliers_without_id BIGINT DEFAULT 0,
+        unsuccessful_awards BIGINT DEFAULT 0,
+        republished_awards BIGINT DEFAULT 0
     )
     """,
     # Upgrades a database made before contracts were loaded (ADR-0005).
     "ALTER TABLE load_runs ADD COLUMN IF NOT EXISTS suppliers_without_id BIGINT DEFAULT 0",
+    # Upgrades a database made before Find a Tender was loaded (ADR-0007).
+    "ALTER TABLE load_runs ADD COLUMN IF NOT EXISTS unsuccessful_awards BIGINT DEFAULT 0",
+    "ALTER TABLE load_runs ADD COLUMN IF NOT EXISTS republished_awards BIGINT DEFAULT 0",
     """
     CREATE TABLE IF NOT EXISTS contracts (
         ocid VARCHAR,
@@ -48,7 +56,9 @@ _SCHEMA = (
         status VARCHAR,
         award_date DATE,
         value_amount DECIMAL(18,2),
-        value_currency VARCHAR
+        value_currency VARCHAR,
+        source VARCHAR DEFAULT 'Contracts Finder',
+        related_lots VARCHAR
     )
     """,
     """
@@ -62,7 +72,8 @@ _SCHEMA = (
         identifier_id VARCHAR,
         coh_number VARCHAR,
         name_key VARCHAR,
-        postcode_key VARCHAR
+        postcode_key VARCHAR,
+        source VARCHAR DEFAULT 'Contracts Finder'
     )
     """,
     """
@@ -74,9 +85,17 @@ _SCHEMA = (
         method VARCHAR,
         confidence DOUBLE,
         unmatched_reason VARCHAR,
-        companies_snapshot_date DATE
+        companies_snapshot_date DATE,
+        source VARCHAR DEFAULT 'Contracts Finder'
     )
     """,
+    "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS source VARCHAR "
+    "DEFAULT 'Contracts Finder'",
+    "ALTER TABLE contracts ADD COLUMN IF NOT EXISTS related_lots VARCHAR",
+    "ALTER TABLE contract_suppliers ADD COLUMN IF NOT EXISTS source VARCHAR "
+    "DEFAULT 'Contracts Finder'",
+    "ALTER TABLE supplier_company_links ADD COLUMN IF NOT EXISTS source VARCHAR "
+    "DEFAULT 'Contracts Finder'",
     # Disqualification tables (feature 003): the latest load only, no keys.
     """
     CREATE TABLE IF NOT EXISTS officers (
@@ -165,3 +184,34 @@ def init_schema(con: duckdb.DuckDBPyConnection) -> None:
     """Create any missing tables and columns; existing rows are kept."""
     for statement in _SCHEMA:
         con.execute(statement)
+
+
+def insert_rows(con: duckdb.DuckDBPyConnection, table: str, types: dict[str, str],
+                rows: Sequence[tuple], computed: dict[str, str] | None = None) -> None:
+    """Insert the rows in batches, one list parameter per column.
+
+    `types` gives the columns of a row in order; `computed` maps further columns to
+    SQL expressions over them.
+    """
+    computed = computed or {}
+    values = ", ".join(f"unnest(?::{sql_type}[]) AS {column}"
+                       for column, sql_type in types.items())
+    statement = (
+        f"INSERT INTO {table} ({', '.join([*types, *computed])}) "
+        f"SELECT {', '.join([*types, *computed.values()])} FROM (SELECT {values})")
+    for start in range(0, len(rows), _BATCH):
+        columns = zip(*rows[start:start + _BATCH])
+        con.execute(statement, [list(column) for column in columns])
+
+
+def sourced(con: duckdb.DuckDBPyConnection, table: str) -> str:
+    """SQL for a contract table with its `source` column, without changing it.
+
+    In a database not yet upgraded every row is from Contracts Finder (REQ-FTS-026).
+    """
+    has_source = con.execute(
+        "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'main' "
+        "AND table_name = ? AND column_name = 'source'", [table]).fetchone()[0]
+    if has_source:
+        return table
+    return f"(SELECT *, 'Contracts Finder' AS source FROM {table})"

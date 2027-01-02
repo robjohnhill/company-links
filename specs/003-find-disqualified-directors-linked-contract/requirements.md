@@ -1,10 +1,11 @@
 ---
 id: 003-find-disqualified-directors-linked-contract
 title: Find disqualified directors linked to contract-winning companies
-status: implemented
+status: approved
 owner:
-approved_by: robjohnhill
+approved_by: Robert Hill
 supersedes:
+revised: 2027-01-02 by 004-load-find-tender-contract-awards
 ---
 
 # Find disqualified directors linked to contract-winning companies: Requirements
@@ -96,8 +97,8 @@ Table and column names are part of the external interface. In these requirements
 - **REQ-DISQ-059:** WHEN the report shows a match with status `permission to act granted`, the system SHALL give the company names, granted date, expiry date and court of the permission that covers it (the earliest granted, where several do).
 - **REQ-DISQ-037:** WHEN the report shows a possible match, the system SHALL give its evidence: status, match method, company number and name, officer name, role, ID, birth month and year, appointment date, disqualified officer ID, case identifier, disqualification dates, companies named in the disqualification, and the dates both records were fetched.
 - **REQ-DISQ-060:** WHERE a match's disqualification has `disqualified_until_unreadable` true, the system SHALL show `end date unreadable: verify` as its end date in `disqualified.md` and in the `disqualified_until` column of the CSV.
-- **REQ-DISQ-038:** WHEN the report shows a possible match, the system SHALL list each contract award linked to its company once, with `ocid`, award id, title, buyer, award status, award date, value, currency, and the company link's method and confidence.
-- **REQ-DISQ-039:** The system SHALL write `disqualified.csv` as UTF-8 with a header row and one row per possible match and contract award, with the columns `match_label`, `status`, `match_method`, `company_number`, `company_name`, `officer_id`, `officer_name`, `officer_role`, `birth_month`, `birth_year`, `appointed_on`, `disqualified_officer_id`, `case_identifier`, `disqualified_from`, `disqualified_until`, `disqualification_companies`, `permission_companies`, `permission_granted_on`, `permission_expires_on`, `permission_court`, `officers_fetched_on`, `disqualification_fetched_on`, `ocid`, `award_id`, `title`, `buyer_name`, `award_status`, `award_date`, `value_amount`, `value_currency`, `link_method` and `link_confidence`, leaving the four `permission_` columns empty for every other status than `permission to act granted`.
+- **REQ-DISQ-038:** WHEN the report shows a possible match, the system SHALL list each contract award of each source linked to its company once, with `source`, `ocid`, award id, title, buyer, award status, award date, value, currency, and the company link's method and confidence.
+- **REQ-DISQ-039:** The system SHALL write `disqualified.csv` as UTF-8 with a header row and one row per possible match and contract award, with the columns `match_label`, `status`, `match_method`, `company_number`, `company_name`, `officer_id`, `officer_name`, `officer_role`, `birth_month`, `birth_year`, `appointed_on`, `disqualified_officer_id`, `case_identifier`, `disqualified_from`, `disqualified_until`, `disqualification_companies`, `permission_companies`, `permission_granted_on`, `permission_expires_on`, `permission_court`, `officers_fetched_on`, `disqualification_fetched_on`, `ocid`, `award_id`, `title`, `buyer_name`, `award_status`, `award_date`, `value_amount`, `value_currency`, `link_method`, `link_confidence` and `source`, leaving the four `permission_` columns empty for every other status than `permission to act granted`.
 - **REQ-DISQ-061:** The system SHALL set `match_label` to `possible match: appointment overlaps disqualification period: verify` for the status `appointment overlaps disqualification period: verify`, to `possible match: permission to act granted` for the status `permission to act granted`, and to `possible match` for every other status.
 - **REQ-DISQ-040:** The system SHALL state in `disqualified.md` that each entry is a possible match to be verified, and SHALL not use the words "breach" or "offence" in any text it writes itself.
 - **REQ-DISQ-041:** IF a value from a data source starts with `=`, `+`, `-`, `@`, a tab or a carriage return, THEN the system SHALL write it in the CSV prefixed with `'`.

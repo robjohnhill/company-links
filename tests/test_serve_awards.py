@@ -40,8 +40,8 @@ class ServeAwardsTests(unittest.TestCase):
         with urllib.request.urlopen(url, timeout=10) as response:
             return response.read()
 
-    def walk(self, base):
-        url = base + serve_awards.SEARCH_PATH + "?stages=award"
+    def walk(self, base, path=serve_awards.SEARCH_PATH):
+        url = base + path + "?stages=award"
         bodies = []
         while url:
             bodies.append(self.fetch(url))
@@ -110,6 +110,53 @@ class ServeAwardsTests(unittest.TestCase):
             postcode = by_name[party["name"]] if i % 4 == 2 else "ZZ1 1ZZ"
             self.assertEqual(party["address"], {
                 "streetAddress": f"{i} Invented Street, Exampletown, {postcode}"})
+
+    # REQ-NFR-007
+    def test_tender_awards_are_served_in_pages_of_100_with_relative_next(self):
+        path = serve_awards.TENDERS_PATH
+        self.assertEqual(path, "/api/1.0/ocdsReleasePackages")
+        bodies = self.walk(self.serve(250, 1000), path)
+        pages = [json.loads(body) for body in bodies]
+        self.assertEqual([len(p["releases"]) for p in pages], [100, 100, 50])
+        self.assertEqual(pages[0]["links"]["next"], path + "?cursor=2")
+        self.assertNotIn("links", pages[-1])
+        releases = [r for p in pages for r in p["releases"]]
+        self.assertEqual(len({r["ocid"] for r in releases}), 250)
+        for release in releases:
+            [award], [contract] = release["awards"], release["contracts"]
+            self.assertEqual(contract["awardID"], award["id"])
+            self.assertEqual(contract["value"]["currency"], "GBP")
+            self.assertIn("dateSigned", contract)
+        self.assertEqual(bodies, self.walk(self.serve(250, 1000), path))
+
+    # REQ-NFR-007
+    def test_tender_suppliers_are_in_five_equal_parts(self):
+        snapshot = [company(n) for n in range(1, 1001)]
+        numbers = {c["number"] for c in snapshot}
+        by_name = {c["name"]: c for c in snapshot}
+        seen = {"company_number": 0, "name_postcode": 0, "name": 0,
+                "unmatched": 0, "unlabelled": 0}
+        for i in range(1, 501):
+            release = serve_awards.tender_release(i, 1000)
+            [party] = release["parties"]
+            self.assertEqual(release["awards"][0]["suppliers"],
+                             [{"id": party["id"], "name": party["name"]}])
+            identifier = party.get("identifier")
+            if identifier and "scheme" not in identifier:
+                self.assertRegex(identifier["id"], r"\A[A-Z]{2}\d{6}\Z")
+                self.assertNotIn(identifier["id"], numbers)
+                self.assertNotIn(party["name"], by_name)
+                seen["unlabelled"] += 1
+            elif identifier:
+                self.assertIn(identifier["id"], numbers)
+                seen["company_number"] += 1
+            elif party["name"] not in by_name:
+                seen["unmatched"] += 1
+            elif "address" in party:
+                seen["name_postcode"] += 1
+            else:
+                seen["name"] += 1
+        self.assertEqual(set(seen.values()), {100}, seen)
 
     def test_unknown_path_and_page_are_404(self):
         base = self.serve(10, 10)

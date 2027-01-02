@@ -1,9 +1,10 @@
 # id: 002-load-contracts-finder-contract-awards
 # title: Load Contracts Finder contract awards and link suppliers to companies: Acceptance scenarios
-# status: implemented
+# status: approved
 # owner:
-# approved_by: robjohnhill
+# approved_by: Robert Hill
 # supersedes:
+# revised: 2027-01-02 by 004-load-find-tender-contract-awards
 
 # All data is synthetic. The "fixture search service" is a local HTTP server that
 # serves OCDS 1.1 release packages shaped like the real service: releases[] with
@@ -19,9 +20,9 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
   Scenario: Initialising creates the contract tables
     When I run "links db init"
     Then the exit code is 0
-    And the table "contracts" has the columns "ocid, award_id, release_id, release_date, title, buyer_name, status, award_date, value_amount, value_currency"
-    And the table "contract_suppliers" has the columns "ocid, award_id, supplier_id, name, postcode, identifier_scheme, identifier_id, coh_number, name_key, postcode_key"
-    And the table "supplier_company_links" has the columns "ocid, award_id, supplier_id, company_number, method, confidence, unmatched_reason, companies_snapshot_date"
+    And the table "contracts" has the columns "ocid, award_id, release_id, release_date, title, buyer_name, status, award_date, value_amount, value_currency, source, related_lots"
+    And the table "contract_suppliers" has the columns "ocid, award_id, supplier_id, name, postcode, identifier_scheme, identifier_id, coh_number, name_key, postcode_key, source"
+    And the table "supplier_company_links" has the columns "ocid, award_id, supplier_id, company_number, method, confidence, unmatched_reason, companies_snapshot_date, source"
 
   @REQ-CON-002 @REQ-CON-003
   Scenario: The date range is requested from the given base URL
@@ -51,6 +52,7 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     Then the contract "ocds-test-1" award "a1" has release_id "rel-1", title "Invented cleaning", buyer_name "Invented Borough Council" and status "active"
     And it has award_date 2026-11-20, value_amount 12500.50 and value_currency "GBP"
     And its supplier has name "Invented Widgets Ltd", postcode "ZZ1 1ZZ", identifier_scheme "GB-COH" and identifier_id "TS000001"
+    And the contract, its supplier and its link have source "Contracts Finder"
 
   @REQ-CON-010 @REQ-CON-011
   Scenario: Fallback and missing fields
@@ -113,8 +115,8 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     When I load contracts from "2026-12-01" to "2026-12-01"
     And I run "links stats"
     Then the exit code is 0
-    And the output has the line "Awarded suppliers: 4"
-    And the output has the line "Suppliers with a postcode: 3"
+    And the output has the line "Awarded suppliers (Contracts Finder): 4"
+    And the output has the line "Suppliers with a postcode (Contracts Finder): 3"
     And the output contains no name or postcode from the releases
 
   @REQ-CON-012
@@ -441,12 +443,12 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     Given a loaded company snapshot and the fixture awards loaded, with one supplier linked by each method and one unmatched
     When I run "links stats"
     Then the exit code is 0
-    And the output has the line "Contracts: 3"
-    And the output has the line "Awarded suppliers: 4"
-    And the output has the line "Linked by company_number: 1"
-    And the output has the line "Linked by name_postcode: 1"
-    And the output has the line "Linked by name: 1"
-    And the output has the line "Unmatched: 1"
+    And the output has the line "Contracts (Contracts Finder): 3"
+    And the output has the line "Awarded suppliers (Contracts Finder): 4"
+    And the output has the line "Linked by company_number (Contracts Finder): 1"
+    And the output has the line "Linked by name_postcode (Contracts Finder): 1"
+    And the output has the line "Linked by name (Contracts Finder): 1"
+    And the output has the line "Unmatched (Contracts Finder): 1"
     And the output contains no name, number or postcode from the snapshot or the releases
 
   @REQ-CON-026
@@ -455,8 +457,8 @@ Feature: Load Contracts Finder contract awards and link suppliers to companies
     When I run "links stats"
     Then the exit code is 0
     And the output has the line "no snapshot loaded"
-    And the output has the line "Contracts: 3"
-    And the output has the line "Unmatched: 4"
+    And the output has the line "Contracts (Contracts Finder): 3"
+    And the output has the line "Unmatched (Contracts Finder): 4"
 
   @REQ-CON-028
   Scenario: Load output carries counts only

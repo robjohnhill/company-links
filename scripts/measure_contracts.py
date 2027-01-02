@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Measure the time and memory of a contracts load and linking (REQ-NFR-003).
+"""Measure the time and memory of a contracts load and linking (REQ-NFR-003, REQ-NFR-007).
 
-Usage: python3 scripts/measure_contracts.py --db PATH [--awards 10000]   (Linux only)
+Usage: python3 scripts/measure_contracts.py --db PATH [--feed contracts|tenders] [--awards 10000]
+(Linux only)
 
 PATH is a database with a synthetic company snapshot loaded (make_snapshot.py).
 It is copied to a temporary directory beside it, awards are served by
-serve_awards.py and loaded into the copy, and the copy is removed. Prints only
+serve_awards.py and loaded into the copy (`load contracts`, or `load tenders` with
+`--feed tenders`), and the copy is removed. Prints only
 counts, seconds and peak resident memory: never the load's own output. The time
 includes the local service's, so it is stricter than the requirement. Exits 1 if
 the load fails, takes 120 s or more, or reaches 4 GB.
@@ -28,8 +30,13 @@ from serve_awards import base_url, make_server  # noqa: E402
 
 TIME_LIMIT_SECONDS = 120.0
 MEMORY_LIMIT_BYTES = 4 * 10**9
-_COUNTS = re.compile(r"^loaded (\d+) awards, (\d+) suppliers, rejected (\d+) awards$",
-                     re.MULTILINE)
+_LINE = r"^loaded (\d+) awards, (\d+) suppliers, rejected (\d+) awards"
+# The success line of each `load <feed>`, and what its counts are printed as.
+_COUNTS = {
+    "contracts": re.compile(_LINE + "$", re.MULTILINE),
+    "tenders": re.compile(_LINE + r", republished (\d+) awards$", re.MULTILINE),
+}
+_LABELS = ("awards loaded", "suppliers loaded", "awards rejected", "awards republished")
 
 
 def _count_companies(database: Path) -> int:
@@ -48,8 +55,9 @@ def main(
     memory_limit: int = MEMORY_LIMIT_BYTES,
 ) -> int:
     """`command` replaces `python -m links` (for tests); load arguments follow it."""
-    parser = argparse.ArgumentParser(description="Measure a contracts load.")
+    parser = argparse.ArgumentParser(description="Measure a contract awards load.")
     parser.add_argument("--db", type=Path, required=True)
+    parser.add_argument("--feed", choices=tuple(_COUNTS), default="contracts")
     parser.add_argument("--awards", type=int, default=10_000)
     args = parser.parse_args(argv)
     if args.awards < 1:
@@ -78,7 +86,7 @@ def main(
             thread.start()
             try:
                 code, stdout, seconds, peak = run_load(
-                    [*(command or [sys.executable, "-m", "links"]), "load", "contracts",
+                    [*(command or [sys.executable, "-m", "links"]), "load", args.feed,
                      "--from", "2026-01-01", "--to", "2026-01-31",
                      "--base-url", base_url(server), "--db", str(copy)]
                 )
@@ -86,12 +94,11 @@ def main(
                 server.shutdown()
                 thread.join()
 
-    counts = _COUNTS.search(stdout)
+    counts = _COUNTS[args.feed].search(stdout)
     print(f"companies: {companies}")
     if counts:
-        print(f"awards loaded: {counts[1]}")
-        print(f"suppliers loaded: {counts[2]}")
-        print(f"awards rejected: {counts[3]}")
+        for label, count in zip(_LABELS, counts.groups()):
+            print(f"{label}: {count}")
     print(f"seconds: {seconds:.1f}")
     print(f"peak resident memory: {peak / 10**6:.0f} MB")
 

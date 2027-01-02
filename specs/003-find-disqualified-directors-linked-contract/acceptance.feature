@@ -1,9 +1,10 @@
 # id: 003-find-disqualified-directors-linked-contract
 # title: Find disqualified directors linked to contract-winning companies: Acceptance scenarios
-# status: implemented
+# status: approved
 # owner:
-# approved_by: robjohnhill
+# approved_by: Robert Hill
 # supersedes:
+# revised: 2027-01-02 by 004-load-find-tender-contract-awards
 
 # All data is synthetic, except in the @realdata scenario described at the end of
 # this header. The "fixture API" is a local HTTP server that serves
@@ -379,6 +380,7 @@ Feature: Find disqualified directors linked to contract-winning companies
     And the output is the line "reported 1 possible matches, 1 overlaps, 0 with permission to act"
     And "reports/disqualified.md" contains "possible match" and "appointment overlaps disqualification period: verify"
     And it contains every evidence item of the match and both contracts with their values and link method
+    And it shows each of the 2 contracts with the source "Contracts Finder"
     And it does not contain the words "breach" or "offence"
 
   @REQ-DISQ-039
@@ -387,6 +389,7 @@ Feature: Find disqualified directors linked to contract-winning companies
     When I run "links report disqualified"
     Then "reports/disqualified.csv" has the header of REQ-DISQ-039 and 2 rows with the fixture values
     And every row has match_label "possible match: appointment overlaps disqualification period: verify"
+    And every row has source "Contracts Finder" in the last column
     And every row has empty permission_companies, permission_granted_on, permission_expires_on and permission_court
 
   @REQ-DISQ-061

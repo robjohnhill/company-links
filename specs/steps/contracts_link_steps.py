@@ -238,7 +238,9 @@ def one_link_per_supplier(context):
     suppliers = support.query(context, sql.format("contract_suppliers"))
     links = support.query(context, sql.format("supplier_company_links"))
     assert suppliers, '"contract_suppliers" is empty'
-    assert links == suppliers, f"links {links}, suppliers {suppliers}"
+    # Counts only: the @realdata scenarios use this step too.
+    assert links == suppliers, (
+        f"{len(links)} links and {len(suppliers)} suppliers, not one link for each supplier")
 
 
 @then('"supplier_company_links" has {count:d} rows, all with companies_snapshot_date '
@@ -273,7 +275,7 @@ def no_line_starting(context, prefix):
 def no_detail_in_output(context):
     result = context.result
     assert result.returncode == 0, f"command exited {result.returncode}: {result.stderr}"
-    snapshot = {row[column] for row in contracts.fixture_companies()
+    snapshot = {row[column] for row in context.snapshot_rows
                 for column in ("CompanyName", "CompanyNumber", "RegAddress.PostCode")}
     contracts.assert_not_in_output(context, snapshot | contracts.release_values(context))
 
