@@ -22,7 +22,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Note: `REQ-CH-*` is there for lint coverage of a revised earlier feature; only REQ-CH-001 changes, and the rest must keep passing
   - Done when: `init_schema` adds the columns of design section 3 in that order, keeps existing rows and is repeatable; `insert_rows` (moved from `contracts/load._insert`) and `sourced` follow design 2 and 3; `load contracts` sets `source`, and its stored-rank lookup and deletes are limited to `Contracts Finder`, shown by a test with a Find a Tender award of the same key; `tests/test_load_officers.py` still passes; existing unit tests pass; lint clean
 
-- [ ] **T2: Shared OCDS paging and the Find a Tender request** `REQ-FTS-001` `REQ-FTS-002` `REQ-FTS-003` `REQ-FTS-004` `REQ-FTS-005` `REQ-FTS-006` `REQ-FTS-007` `REQ-FTS-021` `REQ-CON-*`
+- [x] **T2: Shared OCDS paging and the Find a Tender request** `REQ-FTS-001` `REQ-FTS-002` `REQ-FTS-003` `REQ-FTS-004` `REQ-FTS-005` `REQ-FTS-006` `REQ-FTS-007` `REQ-FTS-021` `REQ-CON-*`
   - Note: `REQ-CON-*` is there for lint coverage of a revised earlier feature; this task moves the Contracts Finder request code, whose behaviour must not change
   - Track: dev
   - Files: src/links/loaders/ocds.py, src/links/loaders/contracts_finder.py, src/links/loaders/find_tender.py, tests/test_find_tender.py
