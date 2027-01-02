@@ -129,7 +129,22 @@
       "run": "test-engineer:P7",
       "usd": 0.1918,
       "at": "2027-01-02T03:19:05Z"
+    },
+    {
+      "run": "test-reviewer:P7",
+      "usd": 0.623,
+      "at": "2027-01-02T03:28:36Z"
+    },
+    {
+      "run": "code-reviewer:P6",
+      "usd": 1.0591,
+      "at": "2027-01-02T03:28:38Z"
+    },
+    {
+      "run": "developer:P6",
+      "usd": 0.093,
+      "at": "2027-01-02T03:29:01Z"
     }
   ],
-  "total_usd": 17.7568
+  "total_usd": 19.5319
 }

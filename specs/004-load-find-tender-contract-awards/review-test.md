@@ -24,3 +24,20 @@ Reviewed at `13ac523`: the tests and steps of feature 004, and its changes to th
 - NON-BLOCKING: `traceability.md:7`, `:9`, `:15`, `:31`, `:38`: compiled `__pycache__/*.pyc` files are listed as tests. Coverage is unaffected. The generator is a factory script, so the fix belongs in the software-factory repo.
 
 VERDICT: FAIL
+
+## Attempt 2
+
+Reviewed at `cd3b60e`. Since attempt 1 the only test change is in `tests/test_contracts_link.py` (`2822d17`); `src/`, `specs/steps/` and the scenarios are unchanged, so the other checks of attempt 1 still hold and were not repeated.
+
+**Evidence**
+- Unit suite re-run: 487 tests pass. Acceptance suite re-run: 324 scenarios pass, 0 fail, 8 skipped by tag. No step is undefined.
+- `traceability.md`: no `**none**` rows.
+- The blocking finding of attempt 1 is fixed (REQ-FTS-023, REQ-FTS-024). `test_unlabelled_number_of_another_name_is_not_used` now has a supplier with the name of the company that owns the number. With `AND u.name_key = s.name_key` removed from the linking SQL in memory, that test fails; with the SQL unchanged, it passes. Three other faults in the same rule (used on Contracts Finder rows, number ignored in the join, wrong confidence) are also caught by the tests of that file.
+- Not run in this review: the `@realdata` scenario (the P5 summary records 1/1) and the REQ-NFR-007 measurement.
+
+**Findings**
+- NON-BLOCKING: `tests/test_stats.py:168` (REQ-CON-026, REQ-CON-043), `tests/test_stats.py:210` (REQ-FTS-028), `tests/test_tenders_load.py:104` (REQ-FTS-019), `tests/test_tenders_load.py:156` (REQ-FTS-015), `tests/test_disqualified_report.py:276` (REQ-DISQ-038), `tests/test_stats.py:239` and `tests/test_disqualified_report.py:310` (REQ-FTS-026): the test gaps listed as non-blocking in attempt 1 are still open, with the same suggestions.
+- NON-BLOCKING: `specs/004-load-find-tender-contract-awards/acceptance.feature:424` (REQ-NFR-007; attempt 1 gave a wrong line): still no recorded result of this `@manual` measurement. Suggested: run it before release and record the seconds and peak memory.
+- NON-BLOCKING: `traceability.md:7`, `:9`, `:15`, `:31`, `:38`: compiled `__pycache__/*.pyc` files are still listed as tests. The fix belongs in the software-factory repo.
+
+VERDICT: PASS
