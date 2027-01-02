@@ -77,7 +77,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: T1
   - Done when: the report follows design 4.7; unit tests cover the same `ocid` and award id in both sources, the CSV column, both sentences with and without matches, and an unmigrated database left unchanged; lint clean
 
-- [ ] **T10: Project script: real-data tenders run** `REQ-FTS-030` `REQ-FTS-031`
+- [x] **T10: Project script: real-data tenders run** `REQ-FTS-030` `REQ-FTS-031`
   - Track: dev
   - Files: scripts/refresh_tenders.sh, tests/test_refresh_tenders.py, docs/scripts.md
   - Depends on: none
