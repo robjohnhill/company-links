@@ -64,7 +64,7 @@ Module paths, signatures, outputs and error messages are those of `design.md`
   - Depends on: none
   - Done when: options, check order, default base URL, output line, error lines and help follow design 4.1; a refused option opens no database and sends no request; the load module is imported lazily, so unit tests fake it through `sys.modules`; lint clean
 
-- [ ] **T8: Stats per source** `REQ-FTS-026` `REQ-FTS-027` `REQ-FTS-028` `REQ-CON-026` `REQ-CON-040` `REQ-CON-043`
+- [x] **T8: Stats per source** `REQ-FTS-026` `REQ-FTS-027` `REQ-FTS-028` `REQ-CON-026` `REQ-CON-040` `REQ-CON-043`
   - Track: dev
   - Files: src/links/stats.py, tests/test_stats.py
   - Depends on: T1, T5
