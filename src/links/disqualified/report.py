@@ -17,7 +17,7 @@ from typing import Any, TextIO
 
 import duckdb
 
-from links.db import connect
+from links.db import connect, sourced
 from links.disqualified.match import (
     NO_OVERLAP, OVERLAP, PERMITTED, START_UNKNOWN, matches_sql)
 from links.errors import LinksError
@@ -28,19 +28,21 @@ _NOT_KNOWN = "not known"
 _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")  # REQ-DISQ-041
 _ORDER = (OVERLAP, START_UNKNOWN, NO_OVERLAP, PERMITTED)
 
-# Each award of a company once, with its most confident link.
+# Each award of each source once per company, with its most confident link
+# (REQ-DISQ-038). The tables are `sourced`, so an unmigrated database works.
 _CONTRACTS = """
-    SELECT l.company_number, c.ocid, c.award_id, c.title, c.buyer_name,
+    SELECT l.company_number, c.source, c.ocid, c.award_id, c.title, c.buyer_name,
            c.status AS award_status, c.award_date, c.value_amount,
            c.value_currency, l.method AS link_method,
            l.confidence AS link_confidence
-    FROM supplier_company_links l
-    JOIN contracts c ON c.ocid = l.ocid AND c.award_id = l.award_id
+    FROM {links} l
+    JOIN {contracts} c
+        ON c.source = l.source AND c.ocid = l.ocid AND c.award_id = l.award_id
     WHERE l.company_number IN (SELECT company_number FROM report_matches)
     QUALIFY row_number() OVER (
-        PARTITION BY l.company_number, c.ocid, c.award_id
+        PARTITION BY l.company_number, c.source, c.ocid, c.award_id
         ORDER BY l.confidence DESC NULLS LAST, l.method NULLS LAST) = 1
-    ORDER BY c.ocid, c.award_id
+    ORDER BY c.source, c.ocid, c.award_id
 """
 
 _CSV_COLUMNS = (
@@ -51,7 +53,7 @@ _CSV_COLUMNS = (
     "permission_companies", "permission_granted_on", "permission_expires_on",
     "permission_court", "officers_fetched_on", "disqualification_fetched_on",
     "ocid", "award_id", "title", "buyer_name", "award_status", "award_date",
-    "value_amount", "value_currency", "link_method", "link_confidence",
+    "value_amount", "value_currency", "link_method", "link_confidence", "source",
 )
 
 Row = dict[str, Any]
@@ -94,7 +96,9 @@ def _read(db_path: Path) -> tuple[list[Row], dict[str, list[Row]]]:
         # Temporary tables are not part of the (read-only) database file.
         con.execute(f"CREATE TEMP TABLE report_matches AS {matches_sql()}")
         contracts: dict[str, list[Row]] = defaultdict(list)
-        for row in _rows(con, _CONTRACTS):
+        query = _CONTRACTS.format(links=sourced(con, "supplier_company_links"),
+                                  contracts=sourced(con, "contracts"))
+        for row in _rows(con, query):
             contracts[row["company_number"]].append(row)
         matches = [
             row for row in _rows(con, """
@@ -134,6 +138,9 @@ def _write_markdown(out: TextIO, matches: list[Row],
     out.write("# Disqualified officers report\n\n"
               "Each entry is a possible match to be verified. "
               "It is not a finding of wrongdoing.\n\n"
+              # REQ-FTS-029, REQ-FTS-035
+              "A contract may appear in both Contracts Finder and Find a Tender. "
+              "A corrected notice may appear as a second award.\n\n"
               "## Possible matches\n")
     if not matches or matches[0]["status"] == PERMITTED:
         out.write("\nNone.\n")
@@ -190,6 +197,7 @@ def _contract_line(contract: Row) -> str:
     currency = (_code(contract["value_currency"]) if contract["value_currency"]
                 else "(currency not known)")
     return "; ".join((
+        f"Source: {_plain(contract['source'])}",
         f"OCID: {_code(contract['ocid'])}",
         f"Award ID: {_code(contract['award_id'])}",
         f"Title: {_code(contract['title'])}",
